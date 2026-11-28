@@ -11,15 +11,15 @@ Used by: https://github.com/atoomnetmarc/lcd-network/tree/main/Firmware
 This library has been programmed specifically to be used with the limited resources of the ATmega48. It is also used on the ESP32-S2.
 
 Devices that program the target:
-| Source    | Working?  |
-| --        | --        |
-| ESP32-S2  | ☑️
-| ATmega48  | ☑️
+| Source | Working? |
+| -- | -- |
+| ESP32-S2 | ☑️
+| ATmega48 | ☑️
 
 Target devices:
-| Target    | Working?  |
-| --        | --        |
-| ATmega48  | ☑️
+| Target | Working? |
+| -- | -- |
+| ATmega48 | ☑️
 
 You must implement `RiscvEmulatorImplementationSpecific.h` for your architecture in your own project:
 

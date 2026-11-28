@@ -1,9 +1,9 @@
 /*
-
-Copyright 2024-2026 Marc Ketel
-SPDX-License-Identifier: Apache-2.0
-
-*/
+ *
+ * Copyright Marc Ketel
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ */
 
 #ifndef AvrIspProgrammer_h
 #define AvrIspProgrammer_h
