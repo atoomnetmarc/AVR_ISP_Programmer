@@ -6,8 +6,6 @@ Works for me.
 
 A library that tries to program AVR devices by bit-banging ISP (in-system programming). It does not depend on the architecture it runs on.
 
-Used by: https://github.com/atoomnetmarc/lcd-network/tree/main/Firmware
-
 This library is made for the limited resources of the ATmega48. It also runs on the ESP32-S2.
 
 Devices that program the target:
@@ -21,7 +19,7 @@ Target devices:
 | -- | -- |
 | ATmega48 | ☑️
 
-You must implement `RiscvEmulatorImplementationSpecific.h` for your architecture in your own project:
+You must implement `AvrIspProgrammerImplementationSpecific.h` for your architecture in your own project:
 
 ```c
 #include <stdint.h>
