@@ -4,11 +4,11 @@ Works for me.
 
 # What are this?
 
-Architecture unaware library that tries to program AVR devices by bit-banging ISP.
+A library that tries to program AVR devices by bit-banging ISP (in-system programming). It does not depend on the architecture it runs on.
 
 Used by: https://github.com/atoomnetmarc/lcd-network/tree/main/Firmware
 
-This library has been programmed specifically to be used with the limited resources of the ATmega48. It is also used on the ESP32-S2.
+This library is made for the limited resources of the ATmega48. It also runs on the ESP32-S2.
 
 Devices that program the target:
 | Source | Working? |
@@ -86,7 +86,7 @@ inline uint8_t AvrIspProgrammerIoMiso(void) {
 }
 
 /**
- * Delay certain amount of micro seconds.
+ * Delay for the given number of microseconds.
 */
 inline void AvrIspProgrammerDelayUs(double us) {
 }

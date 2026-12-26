@@ -56,7 +56,7 @@ uint8_t AvrIspProgrammerSpiTransfer(uint8_t value) {
 }
 
 /**
- * Generic send 4 bytes, receive 1 byte.
+ * Sends a 4 byte instruction and receives 1 byte.
  *
  * @param byte1 The first instruction byte.
  * @param byte2 The second instruction byte.
@@ -82,7 +82,7 @@ void AvrIspProgrammerDisableSerialProgramming(void) {
 /**
  * Tries to enable serial programming.
  *
- * @returns 1 when target has been put into serial programming.
+ * @returns 1 when the target is in serial programming mode, otherwise 0.
  */
 uint8_t AvrIspProgrammerEnableSerialProgramming(void) {
 
@@ -97,7 +97,7 @@ uint8_t AvrIspProgrammerEnableSerialProgramming(void) {
         AvrIspProgrammerDelay2CyclesTargetCPU();
         AvrIspProgrammerIoResetLow();
 
-        // Wait for at least 20ms and enable serial programming by sending the Programming Enable serial instruction to pin MOSI.
+        // Wait for at least 20ms before sending the Programming Enable serial instruction to pin MOSI.
         AvrIspProgrammerDelayUs(20000);
 
         // Send programming enable
@@ -118,14 +118,14 @@ uint8_t AvrIspProgrammerEnableSerialProgramming(void) {
 /**
  * Poll RDY/~BSY flag
  *
- * @returns 0 when ready to accept new programming command.
+ * @returns 0 when the target is ready for a new programming command.
  */
 uint8_t AvrIspProgrammerPollRDY(void) {
     return AvrIspProgrammerSerialProgrammingInstruction(0xF0, 0x00, 0x00, 0x00) & 0b00000001;
 }
 
 /**
- * Waits forever on RDY flag to go to 0
+ * Waits until the RDY/~BSY flag is 0. There is no timeout.
  */
 void AvrIspProgrammingWaitReady(void) {
     while (AvrIspProgrammerPollRDY() != 0) {
@@ -255,7 +255,7 @@ uint8_t AvrIspProgrammerReadCalibrationByte(void) {
 /**
  * Write memory page.
  *
- * @param address write page at byte address.
+ * @param address Byte address of the page.
  */
 void AvrIspProgrammerWriteMemoryPage(uint16_t address) {
     uint16_t wordAddress = address >> 1;
