@@ -31,6 +31,8 @@ static inline void AvrIspProgrammerChipErase(void) {
  *
  * It selects a block of 64K words, and the target keeps it until the next load (8272E, page 314, 27.8.2 "Serial Programming Algorithm", steps 4 and 6). Not all parts have this instruction (2545T, page 301, note 1).
  *
+ * The other functions use 16-bit byte addresses, so they reach only the first 64 KB of each block of 128 KB.
+ *
  * @param extendedAddress The extended address byte.
  */
 static inline void AvrIspProgrammerLoadExtendedAddress(uint8_t extendedAddress) {

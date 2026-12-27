@@ -14,6 +14,10 @@
 
 static const char *outputDirectory;
 
+static void SetTargetSignature(const uint8_t signature[3]) {
+    memcpy(targetSignature, signature, sizeof(targetSignature));
+}
+
 static void Begin(const char *name) {
     char path[4096];
     snprintf(path, sizeof(path), "%s/%s.vcd", outputDirectory, name);
@@ -26,6 +30,7 @@ static void Begin(const char *name) {
     pins[RESET] = pins[SCK] = pins[MOSI] = pins[MISO] = 0;
     timeUs = 0;
     ioInitialized = 0;
+    SetTargetSignature(AvrIspProgrammerAtmega48.signature);
     targetFailedEnables = 0;
     targetBusyPolls = 2;
     targetAnswer = 0xC1;
@@ -122,6 +127,85 @@ int main(int argc, char **argv) {
 
     Begin("ReadCalibrationByte");
     assert(AvrIspProgrammerReadCalibrationByte() == 0xC1);
+    End();
+
+    Begin("Detect-ATmega48");
+    assert(strcmp(AvrIspProgrammerDetect()->name, "ATmega48") == 0);
+    End();
+
+    Begin("Detect-AT90S1200");
+    SetTargetSignature(AvrIspProgrammerAt90s1200.signature);
+    assert(strcmp(AvrIspProgrammerDetect()->name, "AT90S1200") == 0);
+    End();
+
+    Begin("Detect-unknown");
+    SetTargetSignature((const uint8_t[]){0xFF, 0xFF, 0xFF});
+    assert(AvrIspProgrammerDetect() == NULL);
+    End();
+
+    Begin("Enable");
+    assert(AvrIspProgrammerEnable(&AvrIspProgrammerAtmega48) == 1);
+    End();
+
+    Begin("Enable-locked");
+    SetTargetSignature((const uint8_t[]){0x00, 0x01, 0x02});
+    assert(AvrIspProgrammerEnable(&AvrIspProgrammerAt90s1200) == 1);
+    End();
+
+    Begin("Enable-other-device");
+    assert(AvrIspProgrammerEnable(&AvrIspProgrammerAt90s1200) == 0);
+    End();
+
+    Begin("Erase-ATmega48");
+    AvrIspProgrammerErase(&AvrIspProgrammerAtmega48);
+    End();
+
+    Begin("Erase-AT90S1200");
+    ioInitialized = 1;
+    AvrIspProgrammerErase(&AvrIspProgrammerAt90s1200);
+    End();
+
+    // The target answers every read with the previous answer plus 1.
+    const uint8_t data[5] = {0x12, 0x13, 0x14, 0x15, 0x16};
+
+    // The data crosses a page boundary at 0x0B80 and has an odd size.
+    Begin("WriteFlash-ATmega48");
+    targetAnswer = 0x12;
+    assert(AvrIspProgrammerWriteFlash(&AvrIspProgrammerAtmega48, 0x0B7E, data, sizeof(data)) == 1);
+    End();
+
+    Begin("WriteFlash-ATmega48-failure");
+    targetAnswer = 0x80;
+    assert(AvrIspProgrammerWriteFlash(&AvrIspProgrammerAtmega48, 0x0B7E, data, sizeof(data)) == 0);
+    End();
+
+    Begin("WriteFlash-AT90S1200");
+    targetAnswer = 0x12;
+    assert(AvrIspProgrammerWriteFlash(&AvrIspProgrammerAt90s1200, 0x0346, data, 2) == 1);
+    End();
+
+    // The third read returns the written value.
+    Begin("WriteFlash-AT90S1200-busy");
+    targetAnswer = 0x10;
+    assert(AvrIspProgrammerWriteFlash(&AvrIspProgrammerAt90s1200, 0x0346, data, 1) == 1);
+    End();
+
+    Begin("WriteFlash-AT90S1200-erased-value");
+    targetAnswer = 0xFF;
+    assert(AvrIspProgrammerWriteFlash(&AvrIspProgrammerAt90s1200, 0x0346, (const uint8_t[]){0xFF}, 1) == 1);
+    End();
+
+    Begin("WriteFlash-AT90S1200-failure");
+    targetAnswer = 0x80;
+    assert(AvrIspProgrammerWriteFlash(&AvrIspProgrammerAt90s1200, 0x0346, data, 2) == 0);
+    End();
+
+    // No instructions: odd address, and data that does not fit.
+    Begin("WriteFlash-invalid");
+    assert(AvrIspProgrammerWriteFlash(&AvrIspProgrammerAt90s1200, 1, data, 1) == 0);
+    assert(AvrIspProgrammerWriteFlash(&AvrIspProgrammerAt90s1200, 1022, data, 3) == 0);
+    assert(AvrIspProgrammerWriteFlash(&AvrIspProgrammerAt90s1200, 0, data, 1025) == 0);
+    assert(AvrIspProgrammerWriteFlash(&AvrIspProgrammerAt90s1200, 65534, data, 4) == 0);
     End();
 
     Begin("ProgrammingSequence");

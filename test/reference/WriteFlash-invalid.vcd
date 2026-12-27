@@ -1,0 +1,14 @@
+$timescale 1 us $end
+$scope module isp $end
+$var wire 1 R RESET $end
+$var wire 1 C SCK $end
+$var wire 1 O MOSI $end
+$var wire 1 I MISO $end
+$upscope $end
+$enddefinitions $end
+#0
+0R
+0C
+0O
+0I
+#5

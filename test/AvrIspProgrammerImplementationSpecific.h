@@ -33,10 +33,10 @@ static uint32_t timeUs;
 static uint8_t ioInitialized;
 
 // The simulated target. It answers instructions, but has no memory.
-static const uint8_t targetSignature[3] = {0x1E, 0x92, 0x05}; // ATmega48 (2545T, page 288, Table 28-8 "Device ID").
-static uint8_t targetFailedEnables;                           // Number of programming enable instructions without an echo.
-static uint8_t targetBusyPolls;                               // Number of polls that answer busy after a write.
-static uint8_t targetAnswer;                                  // Answer to the next read instruction. Goes up by 1 per read, except for the signature.
+static uint8_t targetSignature[3];  // Set per scenario.
+static uint8_t targetFailedEnables; // Number of programming enable instructions without an echo.
+static uint8_t targetBusyPolls;     // Number of polls that answer busy after a write.
+static uint8_t targetAnswer;        // Answer to the next read instruction. Goes up by 1 per read, except for the signature.
 static uint8_t targetInstruction[4];
 static uint8_t targetBitCount;
 static uint8_t targetPollsLeft;

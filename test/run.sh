@@ -17,6 +17,11 @@ mkdir "$OUTPUT_DIR/vcd"
 gcc -Wall -Wextra -Werror -I"$TEST_DIR" -I"$TEST_DIR/../include" -o "$OUTPUT_DIR/test" "$TEST_DIR/test.c"
 "$OUTPUT_DIR/test" "$OUTPUT_DIR/vcd"
 
+# The library also compiles with a single device.
+for device in AT90S1200 ATMEGA48; do
+    gcc -Wall -Wextra -Werror -fsyntax-only -I"$TEST_DIR" -D"AVR_ISP_PROGRAMMER_$device" "$TEST_DIR/../include/AvrIspProgrammer.h"
+done
+
 if [ "$1" = "--update" ]; then
     cp "$OUTPUT_DIR/vcd/"*.vcd "$TEST_DIR/reference/"
     echo "Reference files updated."

@@ -87,6 +87,31 @@ static inline void AvrIspProgrammerDisableSerialProgramming(void) {
 }
 
 /**
+ * Pulses reset and sends the programming enable instruction (2545T, page 299, 28.8.2 "Serial programming algorithm", steps 1 - 3).
+ *
+ * @returns The echo of the target. It is 0x53 when the target is in serial programming mode.
+ */
+static inline uint8_t AvrIspProgrammerSendProgrammingEnable(void) {
+    AvrIspProgrammerIoSckLow();
+
+    // Pulse reset for at least 2 CPU clock cycles while SCK is low (2545T, page 299, 28.8.2, step 1), and for at least tRST = 2.5 us (2545T, page 307, Table 29-3).
+    AvrIspProgrammerIoResetHigh();
+    AvrIspProgrammerDelay2CyclesTargetCPU();
+    AvrIspProgrammerIoResetLow();
+
+    // Wait for at least 20ms before sending the Programming Enable serial instruction to pin MOSI (2545T, page 299, 28.8.2, step 2).
+    AvrIspProgrammerDelayUs(20000);
+
+    // Send programming enable (2545T, page 300, Table 28-17 "Serial programming instruction set"). The target echoes 0x53 during the third byte. All four bytes must be sent, also when the echo is wrong (2545T, page 299, 28.8.2, step 3).
+    AvrIspProgrammerSpiTransfer(0xAC);
+    AvrIspProgrammerSpiTransfer(0x53);
+    uint8_t echo = AvrIspProgrammerSpiTransfer(0x00);
+    AvrIspProgrammerSpiTransfer(0x00);
+
+    return echo;
+}
+
+/**
  * Tries to enable serial programming (2545T, page 299, 28.8.2 "Serial programming algorithm", steps 1 - 3).
  *
  * @returns 1 when the target is in serial programming mode, otherwise 0.
@@ -97,23 +122,7 @@ static inline uint8_t AvrIspProgrammerEnableSerialProgramming(void) {
 
     // Retry a few times to enter programming mode.
     for (int8_t retries = 16; retries > 0; retries--) {
-        AvrIspProgrammerIoSckLow();
-
-        // Pulse reset for at least 2 CPU clock cycles while SCK is low (2545T, page 299, 28.8.2, step 1), and for at least tRST = 2.5 us (2545T, page 307, Table 29-3).
-        AvrIspProgrammerIoResetHigh();
-        AvrIspProgrammerDelay2CyclesTargetCPU();
-        AvrIspProgrammerIoResetLow();
-
-        // Wait for at least 20ms before sending the Programming Enable serial instruction to pin MOSI (2545T, page 299, 28.8.2, step 2).
-        AvrIspProgrammerDelayUs(20000);
-
-        // Send programming enable (2545T, page 300, Table 28-17 "Serial programming instruction set"). The target echoes 0x53 during the third byte. All four bytes must be sent, also when the echo is wrong (2545T, page 299, 28.8.2, step 3).
-        AvrIspProgrammerSpiTransfer(0xAC);
-        AvrIspProgrammerSpiTransfer(0x53);
-        uint8_t echo = AvrIspProgrammerSpiTransfer(0x00);
-        AvrIspProgrammerSpiTransfer(0x00);
-
-        if (echo == 0x53) {
+        if (AvrIspProgrammerSendProgrammingEnable() == 0x53) {
             return 1;
         }
     }

@@ -25,24 +25,23 @@ To use the library in your own PlatformIO project:
    ```
 
 3. Copy `AvrIspProgrammerImplementationSpecific.h` from the example for your programmer to the `include` directory of your project. Change the pin numbers to match your wiring. See [Implementation](#implementation).
-4. Read the signature to check the connection:
+4. Detect the target to check the connection:
 
    ```c
    #include <AvrIspProgrammer.h>
 
-   uint8_t signature[3];
+   const AvrIspProgrammerDevice_t *device = AvrIspProgrammerDetect();
 
-   if (AvrIspProgrammerEnableSerialProgramming()) {
-       AvrIspProgrammerReadSignature(signature);
-       AvrIspProgrammerDisableSerialProgramming();
-   }
+   // Here, device->name is the name of the target, or device is NULL when there is no known target.
+
+   AvrIspProgrammerDisableSerialProgramming();
    ```
 
-5. Compare the signature with the datasheet of the target. When it matches, write the flash. See [Usage](#usage).
+5. Write the flash. See [Usage](#usage).
 
 # Supported devices
 
-The library works with the devices in these tables. Other devices are not tested.
+The library works with the devices that have a ☑️ in these tables. Other devices are not tested.
 
 Devices that program the target:
 
@@ -53,9 +52,10 @@ Devices that program the target:
 
 Target devices:
 
-| Target   | Working? |
-| -------- | -------- |
-| ATmega48 | ☑️       |
+| Target                         | Working? |
+| ------------------------------ | -------- |
+| ATmega48                       | ☑️       |
+| [AT90S1200](docs/AT90S1200.md) |          |
 
 # Wiring
 
@@ -95,42 +95,21 @@ These PlatformIO projects contain a complete implementation. Build one with `pio
 
 # Usage
 
-This example erases the target, writes the first flash page and verifies it. The signature and the page size, in bytes, are in the datasheet of the target.
+This example detects the target, erases it, and writes and verifies the flash:
 
 ```c
 #include <AvrIspProgrammer.h>
 
 /**
- * @returns 1 when the page is written and verified, otherwise 0.
+ * @returns 1 when the flash is written and verified, otherwise 0.
  */
-uint8_t programFirstPage(const uint8_t expectedSignature[3], const uint8_t *data, uint16_t pageSize) {
-    if (!AvrIspProgrammerEnableSerialProgramming()) {
-        return 0;
-    }
+uint8_t programTarget(const uint8_t *data, uint16_t size) {
+    uint8_t ok = 0;
+    const AvrIspProgrammerDevice_t *device = AvrIspProgrammerDetect();
 
-    // Continue only when the target is the expected device.
-    uint8_t ok = 1;
-    uint8_t signature[3];
-    AvrIspProgrammerReadSignature(signature);
-    for (uint8_t i = 0; i < 3; i++) {
-        if (signature[i] != expectedSignature[i]) {
-            ok = 0;
-        }
-    }
-
-    if (ok) {
-        AvrIspProgrammerChipErase();
-
-        for (uint16_t i = 0; i < pageSize; i++) {
-            AvrIspProgrammerLoadProgramMemoryPage(i, data[i]);
-        }
-        AvrIspProgrammerWriteMemoryPage(0);
-
-        for (uint16_t i = 0; i < pageSize; i++) {
-            if (AvrIspProgrammerReadProgramMemory(i) != data[i]) {
-                ok = 0;
-            }
-        }
+    if (device != NULL) {
+        AvrIspProgrammerErase(device);
+        ok = AvrIspProgrammerWriteFlash(device, 0, data, size);
     }
 
     // Release reset, so that the target starts.
@@ -139,18 +118,36 @@ uint8_t programFirstPage(const uint8_t expectedSignature[3], const uint8_t *data
 }
 ```
 
+When you know the target in advance, name it. The library then refuses other devices:
+
+```c
+const AvrIspProgrammerDevice_t *device = &AvrIspProgrammerAtmega48;
+
+if (AvrIspProgrammerEnable(device)) {
+    AvrIspProgrammerErase(device);
+    ok = AvrIspProgrammerWriteFlash(device, 0, data, size);
+}
+```
+
+To save flash, choose the devices to support in `platformio.ini`. Without a choice, the library supports all devices.
+
+```ini
+build_flags =
+  -D AVR_ISP_PROGRAMMER_AT90S1200
+  -D AVR_ISP_PROGRAMMER_ATMEGA48
+```
+
+[`Devices.h`](include/AvrIspProgrammer/Devices.h) contains the devices, and [`Target.h`](include/AvrIspProgrammer/Target.h) the functions of these examples. The other headers in [`include/AvrIspProgrammer/`](include/AvrIspProgrammer/) contain functions for single instructions, such as reading fuse bits.
+
 # Limitations
 
-- **Target clock**: the target clock must be above 400 kHz. The library keeps SCK low and high for 5 us each, and the target needs more than 2 clock cycles (for example 2545T, page 298, 28.8 "Serial downloading").
-- **Flash size**: addresses are 16-bit byte addresses, so the library reaches the first 64 KB of flash. `AvrIspProgrammerLoadExtendedAddress` selects a block of 128 KB, of which only the first 64 KB is reachable (8272E, page 314, 27.8.2 "Serial Programming Algorithm").
+- **Target clock**: must be above 400 kHz, or 800 kHz for the [AT90S1200](docs/AT90S1200.md).
+- **Flash size**: only the first 64 KB of each 128 KB block is reachable.
 - **No timeout**: the library waits without end when the target stays busy or loses its connection while MISO is high.
 
-# Sources
-
-- 2545T: Atmel ATmega48/88/168 datasheet, revision 2545T (05/2011).
-- 8272E: Atmel ATmega164A/PA/324A/PA/644A/PA/1284/P datasheet, revision 8272E (04/2013).
-
 # Development
+
+[Design](docs/DESIGN.md) gives the design choices and the differences between AVR devices.
 
 ## Rules
 
@@ -163,7 +160,7 @@ uint8_t programFirstPage(const uint8_t expectedSignature[3], const uint8_t *data
 - Run `prettier --write` on new or modified markdown files after editing.
 - Run [`tools/bump-version.sh`](tools/bump-version.sh) on a code change commit.
 - Run [`test/run.sh`](test/run.sh) after a change in `include/`.
-- Run [`test/avrdude.py`](test/avrdude.py) after a change of the reference files.
+- Run [`test/avrdude.py`](test/avrdude.py) after a change of the reference files or the devices.
 
 ## Regression test
 
@@ -171,7 +168,7 @@ uint8_t programFirstPage(const uint8_t expectedSignature[3], const uint8_t *data
 
 The reference files show how the library behaves. They do not prove that the behavior is correct. After an intended change, run `test/run.sh --update` and check the differences.
 
-[`test/avrdude.py`](test/avrdude.py) compares the instructions in the reference files with the instruction patterns of the installed avrdude. It needs Python and avrdude. avrdude is a second opinion, not a source: when the two differ, check the datasheet. The script does not check timing, address values or data values. avrdude has no pattern for the poll of the RDY/~BSY flag, so the script skips the polls.
+[`test/avrdude.py`](test/avrdude.py) compares the instructions in the reference files, and the signature, flash size and page size of each device, with the installed avrdude. It needs Python and avrdude. avrdude is a second opinion, not a source: when the two differ, check the datasheet. The script does not check timing, address values or data values. avrdude has no pattern for the poll of the RDY/~BSY flag, so the script skips the polls.
 
 To check a reference file, open it in PulseView or decode it with `sigrok-cli`:
 
