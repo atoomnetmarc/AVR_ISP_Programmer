@@ -133,5 +133,20 @@ uint8_t programFirstPage(const uint8_t expectedSignature[3], const uint8_t *data
 - Run `clang-format -i` on new or modified source files after editing.
 - Run `prettier --write` on new or modified markdown files after editing.
 - Run [`tools/bump-version.sh`](tools/bump-version.sh) on a code change commit.
+- Run [`test/run.sh`](test/run.sh) after a change in `include/`.
+
+## Regression test
+
+[`test/run.sh`](test/run.sh) runs the library on a PC with a simulated target and records the pins, one VCD file per scenario. It fails when a recording differs from the file in [`test/reference/`](test/reference/), or when a function returns the wrong value. The test needs GCC.
+
+The reference files show how the library behaves. They do not prove that the behavior is correct. After an intended change, run `test/run.sh --update` and check the differences.
+
+To check a reference file, open it in PulseView or decode it with `sigrok-cli`:
+
+```
+sigrok-cli -I vcd -i test/reference/ProgrammingSequence.vcd -P spi:clk=SCK:mosi=MOSI:miso=MISO,avr_isp -A avr_isp
+```
+
+The `avr_isp` decoder does not know all instructions. It shows a write of fuse bits or lock bits as "Chip erase", and a poll of the RDY/~BSY flag as "Unknown command". Some versions of the decoder also show program memory instructions as "Unknown command".
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
