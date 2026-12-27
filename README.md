@@ -11,6 +11,35 @@ The library can:
 
 It cannot read or write the EEPROM. A chip erase can erase the EEPROM too: see the EESAVE fuse in the datasheet of the target.
 
+# Quick start
+
+To try the library first, wire and upload one of the [example projects](#implementation). They do not change the target.
+
+To use the library in your own PlatformIO project:
+
+1. Connect SCK, MOSI, MISO, RESET and GND to the target. See [Wiring](#wiring).
+2. Add the library to `platformio.ini`:
+
+   ```ini
+   lib_deps = https://github.com/atoomnetmarc/AVR_ISP_Programmer.git
+   ```
+
+3. Copy `AvrIspProgrammerImplementationSpecific.h` from the example for your programmer to the `include` directory of your project. Change the pin numbers to match your wiring. See [Implementation](#implementation).
+4. Read the signature to check the connection:
+
+   ```c
+   #include <AvrIspProgrammer.h>
+
+   uint8_t signature[3];
+
+   if (AvrIspProgrammerEnableSerialProgramming()) {
+       AvrIspProgrammerReadSignature(signature);
+       AvrIspProgrammerDisableSerialProgramming();
+   }
+   ```
+
+5. Compare the signature with the datasheet of the target. When it matches, write the flash. See [Usage](#usage).
+
 # Supported devices
 
 The library works with the devices in these tables. Other devices are not tested.
