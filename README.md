@@ -47,10 +47,11 @@ The library works with the devices that have a ☑️ in these tables. Other dev
 
 Devices that program the target:
 
-| Source   | Working? |
-| -------- | -------- |
-| ESP32-S2 | ☑️       |
-| ATmega48 | ☑️       |
+| Source     | ISP | High voltage |
+| ---------- | --- | ------------ |
+| ESP32-S2   | ☑️  |              |
+| ATmega48   | ☑️  |              |
+| ATmega328P |     | ☑️           |
 
 Target devices:
 
