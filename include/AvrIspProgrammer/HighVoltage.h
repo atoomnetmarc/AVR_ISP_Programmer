@@ -13,6 +13,7 @@
  * - 1142E: Atmel ATmega163 datasheet, revision 1142E (02/03).
  * - 2486AA: Atmel ATmega8 datasheet, revision 2486AA (02/2013).
  * - 2545T: Atmel ATmega48/88/168 datasheet, revision 2545T (05/2011).
+ * - 2549Q: Atmel ATmega640/1280/1281/2560/2561 datasheet, revision 2549Q (02/2014).
  * - 2586Q: Atmel ATtiny25/45/85 datasheet, revision 2586Q (08/2013).
  *
  */
@@ -97,7 +98,7 @@ static inline void AvrIspProgrammerHvLoad(AvrIspProgrammerHvInterface_t interfac
     if (AvrIspProgrammerHvIsSerial(interface)) {
         AvrIspProgrammerHvspTransfer(interface == AVR_ISP_PROGRAMMER_HVSP_16_CLOCKS, xa << 5 | bs1 << 4 | 0x0C, value);
     } else {
-        AvrIspProgrammerHvppLoad(interface == AVR_ISP_PROGRAMMER_HVPP_SHARED_PIN, xa, bs1, value);
+        AvrIspProgrammerHvppLoad(interface == AVR_ISP_PROGRAMMER_HVPP_SHARED_PIN, xa, bs1, 0, value);
     }
 }
 
@@ -140,14 +141,14 @@ static inline uint8_t AvrIspProgrammerHvWaitReady(AvrIspProgrammerHvInterface_t 
  *
  * @returns 1 when the target is ready, otherwise 0.
  */
-static inline uint8_t AvrIspProgrammerHvWrite(AvrIspProgrammerHvInterface_t interface, uint8_t bs1, uint8_t bs2, uint8_t time100us) {
+static inline uint8_t AvrIspProgrammerHvWrite(AvrIspProgrammerHvInterface_t interface, uint8_t bs1, uint8_t bs2, uint16_t time100us) {
     if (AvrIspProgrammerHvIsSerial(interface)) {
         uint8_t sixteenClocks = interface == AVR_ISP_PROGRAMMER_HVSP_16_CLOCKS;
         uint8_t instruction = 0x64 | bs1 << 4 | bs2 << 1;
         // ~WR low, and then ~WR high. A device without a busy signal gets the programming time after both, because the datasheet is not clear: for a chip erase the time starts after ~WR high, but for fuse bits after ~WR low (1004D, page 40, Table 16 "High-voltage Serial Programming Instruction Set").
         for (uint8_t wr = 0; wr < 2; wr++) {
             AvrIspProgrammerHvspTransfer(sixteenClocks, instruction | wr << 3, 0x00);
-            for (uint8_t i = 0; i < time100us; i++) {
+            for (uint16_t i = 0; i < time100us; i++) {
                 AvrIspProgrammerDelayUs(100);
             }
         }
@@ -189,6 +190,14 @@ static inline const AvrIspProgrammerHvDevice_t *AvrIspProgrammerHvDetect(uint8_t
             const AvrIspProgrammerHvDevice_t *device = AvrIspProgrammerHvFindDevice(answer);
             if (device != NULL && device->interface == interface) {
                 memcpy(signature, answer, sizeof(answer));
+                if (device->entry != entry) {
+                    // The device can answer to another way than its own, but then its oscillator can be too slow and flash reads can fail. Measured on an ATtiny26 with 12 V 20 us after VCC. A device with a disabled RESET pin possibly does not accept its own way.
+                    AvrIspProgrammerHvEnter(device->interface, device->entry);
+                    AvrIspProgrammerHvReadSignature(device->interface, answer);
+                    if (memcmp(signature, answer, sizeof(answer)) != 0) {
+                        AvrIspProgrammerHvEnter(device->interface, (AvrIspProgrammerHvEntry_t)entry);
+                    }
+                }
                 return device;
             }
             if ((answer[0] != 0x00 && answer[0] != 0xFF) || answer[0] != answer[1] || answer[0] != answer[2]) {
@@ -209,8 +218,8 @@ static inline const AvrIspProgrammerHvDevice_t *AvrIspProgrammerHvDetect(uint8_t
 static inline uint8_t AvrIspProgrammerHvErase(const AvrIspProgrammerHvDevice_t *device) {
     AvrIspProgrammerHvLoadCommand(device->interface, 0x80);
 
-    // A device without a busy signal needs 5 - 15 ms (0841G, page 85, Table 30 "Parallel Programming Characteristics"; 1004D, page 42, Table 17 "High-voltage Serial Programming Characteristics").
-    uint8_t ready = AvrIspProgrammerHvWrite(device->interface, 0, 0, device->timedPulses ? 100 : 0);
+    // Most devices without a busy signal need 5 - 15 ms (0841G, page 85, Table 30 "Parallel Programming Characteristics"; 1004D, page 42, Table 17 "High-voltage Serial Programming Characteristics").
+    uint8_t ready = AvrIspProgrammerHvWrite(device->interface, 0, 0, 100 * device->timedPulses);
     AvrIspProgrammerHvLoadCommand(device->interface, 0x00); // No operation (2586Q, page 157, 20.7.3 "Chip Erase", step 3).
     return ready;
 }
@@ -218,6 +227,17 @@ static inline uint8_t AvrIspProgrammerHvErase(const AvrIspProgrammerHvDevice_t *
 static inline void AvrIspProgrammerHvLoadAddress(AvrIspProgrammerHvInterface_t interface, uint16_t address) {
     AvrIspProgrammerHvLoad(interface, 0, 1, address >> 8);
     AvrIspProgrammerHvLoad(interface, 0, 0, address);
+}
+
+/**
+ * Loads bits 23..16 of a word address, for a device with more than 128 KB of flash (2549Q, page 332, 30.7.4 "Programming the Flash", step H). All these devices use HVPP without shared pins.
+ *
+ * @param address The address in bytes.
+ */
+static inline void AvrIspProgrammerHvLoadExtendedAddress(const AvrIspProgrammerHvDevice_t *device, uint32_t address) {
+    if (device->flashKilobytes > 128) {
+        AvrIspProgrammerHvppLoad(0, 0, 0, 1, address >> 17);
+    }
 }
 
 /**
@@ -242,6 +262,7 @@ static inline void AvrIspProgrammerHvLatch(AvrIspProgrammerHvInterface_t interfa
  */
 static inline uint8_t AvrIspProgrammerHvReadFlash(const AvrIspProgrammerHvDevice_t *device, uint32_t address) {
     AvrIspProgrammerHvLoadCommand(device->interface, 0x02);
+    AvrIspProgrammerHvLoadExtendedAddress(device, address);
     AvrIspProgrammerHvLoadAddress(device->interface, address / 2);
     return AvrIspProgrammerHvRead(device->interface, address & 1, 0);
 }
@@ -292,6 +313,7 @@ static inline uint8_t AvrIspProgrammerHvWriteFlashPage(const AvrIspProgrammerHvD
     if (hasPageBuffer) {
         // The high address comes after the data. When BS1 and PAGEL are one pin, it also gives a latch pulse.
         AvrIspProgrammerHvLoad(interface, 0, 1, word >> 8);
+        AvrIspProgrammerHvLoadExtendedAddress(device, address);
         ready = AvrIspProgrammerHvWrite(interface, 0, 0, 0);
     }
     AvrIspProgrammerHvLoadCommand(interface, 0x00);

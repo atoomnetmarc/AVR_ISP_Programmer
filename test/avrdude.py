@@ -76,18 +76,38 @@ EXPECTED = {
 KNOWN_DIFFERENCES = {
     ("ATmega163", "lfuse"),  # CKSEL3..0 is 0010 (1142E, page 144, "Fuse Bits").
     ("ATtiny4313", "lfuse"),  # CKSEL3..0 is 0100 (8246B, page 27, "Default Clock Source").
+    ("ATmega645P", "efuse"),  # Bit 3 is BODLEVEL2 (8285F, page 262, Table 27-3 "Extended Fuse byte").
+    ("ATmega6450P", "efuse"),  # The same as the ATmega645P.
+    ("ATmega649P", "efuse"),  # BODLEVEL has three bits (8284F, page 332, Table 29-15 "BODLEVEL fuse coding").
+    ("ATmega6490P", "efuse"),  # The same as the ATmega649P.
     ("ATtiny48", "lfuse"),  # Bits 3 and 2 are reserved (8008H, page 190, Table 20-5 "Fuse Low Byte").
     ("ATtiny88", "lfuse"),  # The same as the ATtiny48.
 }
 
 # The clock of the AT90S1200 is also a crystal (0838H, page 3, "Crystal Oscillator"). avrdude only has an external clock.
-KNOWN_CLOCK_DIFFERENCES = {"AT90S1200"}
+# avrdude has a low frequency crystal for CKSEL3..0 0100 - 0111 of all USB devices.
+# On the AT90USB64/128 and ATmega16U4/32U4, 0110 and 0111 are reserved (7593L, page 41, Table 7-1; 7766J, page 28, Table 6-1).
+# On the AT90USB82/162, 0100 - 0111 are reserved (7707F, page 29, Table 6-1).
+# On the ATmega8U2/16U2/32U2, 0100 and 0101 are reserved, and 0110 and 0111 are a full swing crystal (7799D, page 29, Table 8-1).
+KNOWN_CLOCK_DIFFERENCES = {
+    "AT90S1200",
+    "AT90USB1286",
+    "AT90USB646",
+    "AT90USB162",
+    "AT90USB82",
+    "ATmega8U2",
+    "ATmega16U2",
+    "ATmega32U2",
+    "ATmega16U4",
+    "ATmega32U4",
+    "ATtiny43U",  # 0001 and 0100 - 1111 are reserved (8048C, page 24, Table 6-1 "Device Clocking Options Select").
+}
 
 # avrdude writes the EEPROM of these devices byte by byte. They have a page buffer (1477K, page 109, Table 53; 2512K, page 183, Table 90; 2502K, page 241, Table 105).
 KNOWN_EEPROM_PAGE_DIFFERENCES = {"ATtiny26", "ATmega8515", "ATmega8535"}
 
-# avrdude does not know this device.
-UNKNOWN_DEVICES = {"ATmega323"}
+# avrdude does not know these devices.
+UNKNOWN_DEVICES = {"ATmega323", "ATmega32U6"}
 
 
 def read_avrdude(part):
@@ -141,8 +161,10 @@ def compare_memories(name, part, sizes):
 
 
 def get_clock(label):
-    """Returns the letter in the library for a clock source of avrdude, for example "intrcosc_8mhz_6ck_0ms"."""
-    for pattern, clock in [("intrcosc_128khz|wdosc", "S"), ("intrcosc|pllclk", "I"), ("extclk", "E"), ("extrcosc", "R"), ("extlofxtal(?!res)", "W")]:
+    """Returns the letter in the library for a clock source of avrdude, for example "intrcosc_8mhz_6ck_0ms". After "pllin" comes the clock of the PLL."""
+    if label.startswith("pllclk") and "pllin_" in label:
+        label = label.split("pllin_")[1]
+    for pattern, clock in [("intrcosc_128khz|wdosc|intulposc", "S"), ("intrcosc|pllclk|rc_", "I"), ("extclk", "E"), ("extrcosc", "R"), ("extlofxtal(?!res)", "W")]:
         if re.match(pattern, label):
             return clock
     return "C"

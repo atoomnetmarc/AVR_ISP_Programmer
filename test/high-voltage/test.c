@@ -54,6 +54,7 @@ static void InsertTarget(const AvrIspProgrammerHvDevice_t *device, AvrIspProgram
     targetSharedPin = device->interface == AVR_ISP_PROGRAMMER_HVPP_SHARED_PIN;
     targetSixteenClocks = device->interface == AVR_ISP_PROGRAMMER_HVSP_16_CLOCKS;
     targetEntry = entry;
+    targetAcceptsAnyEntry = 0;
     targetTimedPulses = device->timedPulses;
     targetFusesInLockByte = device->fusesInLockByte;
     memcpy(targetSignature, device->signature, sizeof(targetSignature));
@@ -168,12 +169,31 @@ static void Rescue(const AvrIspProgrammerHvDevice_t *expected, AvrIspProgrammerH
     assert(!pins[VCC] && !pins[HIGH_VOLTAGE]);
 }
 
+static uint8_t HasSameStyle(const AvrIspProgrammerHvDevice_t *a, const AvrIspProgrammerHvDevice_t *b) {
+    return a->interface == b->interface && a->entry == b->entry && a->timedPulses == b->timedPulses && a->fusesInLockByte == b->fusesInLockByte &&
+           (a->flashPageWords == 1) == (b->flashPageWords == 1) && a->latchesBytes == b->latchesBytes && (a->eepromPageSize == 1) == (b->eepromPageSize == 1);
+}
+
+/**
+ * The devices with the same programming style are next to each other in the list.
+ */
+static void CheckGroups(void) {
+    for (uint8_t i = 2; i < AVR_ISP_PROGRAMMER_HV_DEVICE_COUNT; i++) {
+        const AvrIspProgrammerHvDevice_t *device = AvrIspProgrammerHvGetDevice(i);
+        for (uint8_t j = 0; j < i - 1 && !HasSameStyle(device, AvrIspProgrammerHvGetDevice(i - 1)); j++) {
+            assert(!HasSameStyle(device, AvrIspProgrammerHvGetDevice(j)));
+        }
+    }
+}
+
 int main(int argc, char **argv) {
     if (argc != 2) {
         fprintf(stderr, "Usage: %s <output directory>\n", argv[0]);
         return 1;
     }
     outputDirectory = argv[1];
+
+    CheckGroups();
 
     for (uint8_t i = 0; i < AVR_ISP_PROGRAMMER_HV_DEVICE_COUNT; i++) {
         const AvrIspProgrammerHvDevice_t *device = AvrIspProgrammerHvGetDevice(i);
@@ -189,6 +209,14 @@ int main(int argc, char **argv) {
         Rescue(device, AVR_ISP_PROGRAMMER_HV_ENTER_SIMULTANEOUS);
 
         Repair(device);
+
+        // A device that answers to each way to enter programming mode ends up with its own way.
+        uint8_t signature[3];
+        InsertTarget(device, device->entry);
+        targetAcceptsAnyEntry = 1;
+        assert(AvrIspProgrammerHvDetect(signature) == device);
+        assert(targetIsProgramming && targetLastEntry == device->entry);
+        AvrIspProgrammerHvExit();
 
         // Without a busy signal in time, the write fails.
         InsertTarget(device, device->entry);

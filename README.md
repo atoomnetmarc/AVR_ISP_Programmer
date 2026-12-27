@@ -55,70 +55,159 @@ Devices that program the target:
 
 Target devices:
 
-| Chip                           | ISP | Protocol | High voltage |
-| ------------------------------ | --- | -------- | ------------ |
-| ATmega8535                     |     | HVPP     | ☑️           |
-| ATmega163                      |     | HVPP     | ☑️           |
-| ATmega323                      |     | HVPP     | ☑️           |
-| ATmega164A                     |     | HVPP     | ☑️           |
-| ATmega164PA                    |     | HVPP     |              |
-| ATmega16                       |     | HVPP     |              |
-| ATmega16A                      |     | HVPP     | ☑️           |
-| ATmega32                       |     | HVPP     |              |
-| ATmega32A                      |     | HVPP     | ☑️           |
-| ATmega324A                     |     | HVPP     |              |
-| ATmega324P                     |     | HVPP     |              |
-| ATmega324PA                    |     | HVPP     | ☑️           |
-| ATmega644A                     |     | HVPP     |              |
-| ATmega644PA                    |     | HVPP     | ☑️           |
-| ATmega1284                     |     | HVPP     |              |
-| ATmega1284P                    |     | HVPP     | ☑️           |
-| AT90S4434                      |     | HVPP     |              |
-| AT90S8535                      |     | HVPP     | ☑️           |
-| AT90S4414                      |     | HVPP     | ☑️           |
-| AT90S8515                      |     | HVPP     | ☑️           |
-| ATmega8515                     |     | HVPP     | ☑️           |
-| ATmega161                      |     | HVPP     | ☑️           |
-| ATmega162                      |     | HVPP     | ☑️           |
-| AT90S2333                      |     | HVPP     | ☑️           |
-| AT90S4433                      |     | HVPP     | ☑️           |
-| ATmega8                        |     | HVPP     | ☑️           |
-| ATmega48                       | ☑️  | HVPP     | ☑️           |
-| ATmega48P                      |     | HVPP     | ☑️           |
-| ATmega48PA                     |     | HVPP     | ☑️           |
-| ATmega88                       |     | HVPP     |              |
-| ATmega88P                      |     | HVPP     |              |
-| ATmega88PA                     |     | HVPP     | ☑️           |
-| ATmega168                      |     | HVPP     | ☑️           |
-| ATmega168P                     |     | HVPP     |              |
-| ATmega328                      |     | HVPP     |              |
-| ATmega328P                     |     | HVPP     | ☑️           |
-| ATtiny48                       |     | HVPP     | ☑️           |
-| ATtiny88                       |     | HVPP     | ☑️           |
-| [AT90S1200](docs/AT90S1200.md) |     | HVPP     | ☑️           |
-| AT90S2313                      |     | HVPP     | ☑️           |
-| ATtiny2313                     |     | HVPP     | ☑️           |
-| ATtiny2313A                    |     | HVPP     | ☑️           |
-| ATtiny4313                     |     | HVPP     | ☑️           |
-| ATtiny26                       |     | HVPP     | ☑️           |
-| ATtiny261A                     |     | HVPP     | ☑️           |
-| ATtiny461                      |     | HVPP     | ☑️           |
-| ATtiny461A                     |     | HVPP     | ☑️           |
-| ATtiny861A                     |     | HVPP     | ☑️           |
-| ATtiny24                       |     | HVSP     |              |
-| ATtiny24A                      |     | HVSP     | ☑️           |
-| ATtiny44                       |     | HVSP     |              |
-| ATtiny84                       |     | HVSP     |              |
-| AT90S2323                      |     | HVSP     | ☑️           |
-| AT90S2343                      |     | HVSP     | ☑️           |
-| ATtiny22                       |     | HVSP     |              |
-| ATtiny12                       |     | HVSP     | ☑️           |
-| ATtiny15                       |     | HVSP     | ☑️           |
-| ATtiny13                       |     | HVSP     | ☑️           |
-| ATtiny13A                      |     | HVSP     | ☑️           |
-| ATtiny25                       |     | HVSP     | ☑️           |
-| ATtiny45                       |     | HVSP     | ☑️           |
-| ATtiny85                       |     | HVSP     | ☑️           |
+| Chip                           | ISP | Style | High voltage |
+| ------------------------------ | --- | ----- | ------------ |
+| ATmega8535                     |     | P1    | ☑️           |
+| ATmega164A                     |     | P1    | ☑️           |
+| ATmega164PA                    |     | P1    | Expected     |
+| ATmega16                       |     | P1    | Expected     |
+| ATmega16A                      |     | P1    | ☑️           |
+| ATmega32                       |     | P1    | Expected     |
+| ATmega32A                      |     | P1    | ☑️           |
+| ATmega324A                     |     | P1    | Expected     |
+| ATmega324P                     |     | P1    | Expected     |
+| ATmega324PA                    |     | P1    | ☑️           |
+| ATmega644A                     |     | P1    | Expected     |
+| ATmega644PA                    |     | P1    | ☑️           |
+| ATmega1284                     |     | P1    | Expected     |
+| ATmega1284P                    |     | P1    | ☑️           |
+| ATmega8515                     |     | P1    | ☑️           |
+| ATmega162                      |     | P1    | ☑️           |
+| ATmega8                        |     | P1    | ☑️           |
+| ATmega165P                     |     | P1    | Expected     |
+| ATmega165A                     |     | P1    | Expected     |
+| ATmega645P                     |     | P1    | Expected     |
+| ATmega6450P                    |     | P1    | Expected     |
+| ATmega169P                     |     | P1    | Expected     |
+| ATmega169A                     |     | P1    | Expected     |
+| ATmega649P                     |     | P1    | Expected     |
+| ATmega6490P                    |     | P1    | Expected     |
+| ATmega64                       |     | P1    | Expected     |
+| ATmega128                      |     | P1    | Expected     |
+| ATmega640                      |     | P1    | Expected     |
+| ATmega1280                     |     | P1    | Expected     |
+| ATmega1281                     |     | P1    | Expected     |
+| ATmega2560                     |     | P1    | Expected     |
+| ATmega2561                     |     | P1    | Expected     |
+| AT90CAN32                      |     | P1    | Expected     |
+| AT90CAN64                      |     | P1    | Expected     |
+| AT90CAN128                     |     | P1    | Expected     |
+| AT90USB1286                    |     | P1    | Expected     |
+| AT90USB646                     |     | P1    | Expected     |
+| ATmega32U6                     |     | P1    | Expected     |
+| AT90USB162                     |     | P1    | Expected     |
+| AT90USB82                      |     | P1    | Expected     |
+| ATmega8U2                      |     | P1    | Expected     |
+| ATmega16U2                     |     | P1    | Expected     |
+| ATmega32U2                     |     | P1    | Expected     |
+| ATmega16U4                     |     | P1    | Expected     |
+| ATmega32U4                     |     | P1    | Expected     |
+| ATmega163                      |     | P2    | ☑️           |
+| ATmega161                      |     | P2    | ☑️           |
+| ATmega323                      |     | P3    | ☑️           |
+| AT90S4434                      |     | P4    | Expected     |
+| AT90S8535                      |     | P4    | ☑️           |
+| AT90S4414                      |     | P4    | ☑️           |
+| AT90S8515                      |     | P4    | ☑️           |
+| AT90S2333                      |     | P5    | ☑️           |
+| AT90S4433                      |     | P5    | ☑️           |
+| ATmega48                       | ☑️  | P6    | ☑️           |
+| ATmega48P                      |     | P6    | ☑️           |
+| ATmega48PA                     |     | P6    | ☑️           |
+| ATmega88                       |     | P6    | Expected     |
+| ATmega88P                      |     | P6    | Expected     |
+| ATmega88PA                     |     | P6    | ☑️           |
+| ATmega168                      |     | P6    | ☑️           |
+| ATmega168P                     |     | P6    | Expected     |
+| ATmega328                      |     | P6    | Expected     |
+| ATmega328P                     |     | P6    | ☑️           |
+| ATtiny48                       |     | P6    | ☑️           |
+| ATtiny88                       |     | P6    | ☑️           |
+| ATmega325                      |     | P6    | Expected     |
+| ATmega3250                     |     | P6    | Expected     |
+| ATmega645                      |     | P6    | Expected     |
+| ATmega6450                     |     | P6    | Expected     |
+| ATmega325P                     |     | P6    | Expected     |
+| ATmega3250P                    |     | P6    | Expected     |
+| ATmega329                      |     | P6    | Expected     |
+| ATmega3290                     |     | P6    | Expected     |
+| ATmega649                      |     | P6    | Expected     |
+| ATmega6490                     |     | P6    | Expected     |
+| ATmega329P                     |     | P6    | Expected     |
+| ATmega3290P                    |     | P6    | Expected     |
+| AT90PWM2                       |     | P6    | Expected     |
+| AT90PWM2B                      |     | P6    | Expected     |
+| AT90PWM216                     |     | P6    | Expected     |
+| AT90PWM81                      |     | P6    | Expected     |
+| AT90PWM161                     |     | P6    | Expected     |
+| ATmega16M1                     |     | P6    | Expected     |
+| ATmega32M1                     |     | P6    | Expected     |
+| ATmega64M1                     |     | P6    | Expected     |
+| ATmega32C1                     |     | P6    | Expected     |
+| ATmega64C1                     |     | P6    | Expected     |
+| ATmega48PB                     |     | P6    | Expected     |
+| ATmega88PB                     |     | P6    | Expected     |
+| ATmega168PB                    |     | P6    | Expected     |
+| ATmega328PB                    |     | P6    | Expected     |
+| ATtiny828                      |     | P6    | Expected     |
+| [AT90S1200](docs/AT90S1200.md) |     | P7    | ☑️           |
+| AT90S2313                      |     | P7    | ☑️           |
+| ATtiny2313                     |     | P8    | ☑️           |
+| ATtiny2313A                    |     | P8    | ☑️           |
+| ATtiny4313                     |     | P8    | ☑️           |
+| ATtiny1634                     |     | P8    | Expected     |
+| ATtiny26                       |     | P9    | ☑️           |
+| ATtiny261A                     |     | P9    | ☑️           |
+| ATtiny461                      |     | P9    | ☑️           |
+| ATtiny461A                     |     | P9    | ☑️           |
+| ATtiny861A                     |     | P9    | ☑️           |
+| ATtiny43U                      |     | P9    | Expected     |
+| ATtiny87                       |     | P9    | Expected     |
+| ATtiny167                      |     | P9    | Expected     |
+| ATmega103                      |     | P10   | Uncertain    |
+| ATtiny24                       |     | S1    | Expected     |
+| ATtiny24A                      |     | S1    | ☑️           |
+| ATtiny44                       |     | S1    | Expected     |
+| ATtiny84                       |     | S1    | Expected     |
+| ATtiny441                      |     | S1    | Expected     |
+| ATtiny841                      |     | S1    | Expected     |
+| AT90S2323                      |     | S2    | ☑️           |
+| AT90S2343                      |     | S2    | ☑️           |
+| ATtiny22                       |     | S3    | Uncertain    |
+| ATtiny12                       |     | S4    | ☑️           |
+| ATtiny15                       |     | S5    | ☑️           |
+| ATtiny13                       |     | S6    | ☑️           |
+| ATtiny13A                      |     | S6    | ☑️           |
+| ATtiny25                       |     | S6    | ☑️           |
+| ATtiny45                       |     | S6    | ☑️           |
+| ATtiny85                       |     | S6    | ☑️           |
+
+The last column tells how sure high voltage programming is:
+
+- ☑️: tested on hardware.
+- Expected: the properties come from the datasheet, and the programming style is tested with another device.
+- Uncertain: the properties come from the datasheet, but no device with this programming style is tested.
+
+These are the programming styles:
+
+| Style | Protocol              | 12 V               | Busy signal           | Flash                  | EEPROM | Fuse bits          |
+| ----- | --------------------- | ------------------ | --------------------- | ---------------------- | ------ | ------------------ |
+| P1    | HVPP                  | After clock pulses | Yes                   | Page                   | Page   | Separate           |
+| P2    | HVPP                  | Directly after VCC | Yes                   | Page, separate latches | Byte   | Separate           |
+| P3    | HVPP                  | Directly after VCC | Yes                   | Page                   | Byte   | Separate           |
+| P4    | HVPP                  | Directly after VCC | No                    | Byte                   | Byte   | With the lock bits |
+| P5    | HVPP                  | Directly after VCC | No                    | Byte                   | Byte   | Separate           |
+| P6    | HVPP                  | Directly after VCC | Yes                   | Page                   | Page   | Separate           |
+| P7    | HVPP, shared pins     | Directly after VCC | No                    | Byte                   | Byte   | With the lock bits |
+| P8    | HVPP, shared pins     | Directly after VCC | Yes                   | Page                   | Page   | Separate           |
+| P9    | HVPP, shared pins     | After clock pulses | Yes                   | Page                   | Page   | Separate           |
+| P10   | HVPP                  | Directly after VCC | Only for the memories | Page, separate latches | Byte   | Separate           |
+| S1    | HVSP                  | Directly after VCC | Yes                   | Page, separate latches | Page   | Separate           |
+| S2    | HVSP                  | After clock pulses | No                    | Byte                   | Byte   | With the lock bits |
+| S3    | HVSP                  | Directly after VCC | No                    | Byte                   | Byte   | With the lock bits |
+| S4    | HVSP                  | After clock pulses | Yes                   | Byte                   | Byte   | Separate           |
+| S5    | HVSP, 16 clock pulses | Directly after VCC | Yes                   | Byte                   | Byte   | Separate           |
+| S6    | HVSP                  | Directly after VCC | Yes                   | Page                   | Page   | Separate           |
 
 # Wiring
 
@@ -255,7 +344,7 @@ Keep all other pins that select programming mode low, such as PA2:0 of the ATtin
 
 The [Yaafr example](examples/Yaafr) contains a complete implementation, for the [Yaafr](https://github.com/atoomnetmarc/yaafr) board. It detects the target and does not change it.
 
-[`HighVoltageDevices.h`](include/AvrIspProgrammer/HighVoltageDevices.h) lists the 54 supported devices. The table in [Supported devices](#supported-devices) shows which devices are tested on hardware.
+[`HighVoltageDevices.h`](include/AvrIspProgrammer/HighVoltageDevices.h) lists the 116 supported devices by programming style. The table in [Supported devices](#supported-devices) shows which devices are tested on hardware.
 
 # Limitations
 

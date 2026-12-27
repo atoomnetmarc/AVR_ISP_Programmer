@@ -53,6 +53,8 @@ static uint8_t targetIsSerial;
 static uint8_t targetSharedPin;     // 1: XA1 and BS2 are one pin.
 static uint8_t targetSixteenClocks; // 1: 16 clock pulses for each bit.
 static uint8_t targetEntry;         // The accepted AvrIspProgrammerHvEntry_t.
+static uint8_t targetAcceptsAnyEntry;
+static uint8_t targetLastEntry; // The AvrIspProgrammerHvEntry_t of the last attempt.
 static uint8_t targetTimedPulses;
 static uint8_t targetFusesInLockByte;
 static uint8_t targetSignature[3];
@@ -66,9 +68,9 @@ static uint8_t targetIsStuck; // 1: the target stays busy.
 
 static uint8_t targetIsProgramming;
 static uint8_t targetCommand;
-static uint16_t targetAddress;
+static uint32_t targetAddress;
 static uint8_t targetData[2]; // The low and the high byte.
-static uint8_t targetFlash[0x20000];
+static uint8_t targetFlash[0x40000];
 static uint8_t targetEeprom[0x1000];
 static uint8_t targetPage[0x100]; // The page buffer. The write of a page erases it.
 static int16_t targetEepromLatch; // The byte in the EEPROM page buffer, or -1.
@@ -104,9 +106,12 @@ static inline void RecordData(uint8_t value) {
 /**
  * Loads a command, an address or data (2545T, page 291, Table 28-13 "XA1 and XA0 coding").
  */
-static inline void TargetLoad(uint8_t xa, uint8_t bs1, uint8_t value) {
+static inline void TargetLoad(uint8_t xa, uint8_t bs1, uint8_t bs2, uint8_t value) {
     if (xa == 0) {
-        targetAddress = bs1 ? value << 8 | (targetAddress & 0x00FF) : (targetAddress & 0xFF00) | value;
+        // 2549Q, page 329, Table 30-10 "BS2 and BS1 Encoding".
+        uint8_t shift = bs2 ? 16 : bs1 ? 8
+                                       : 0;
+        targetAddress = (targetAddress & ~(0xFFUL << shift)) | (uint32_t)value << shift;
     } else if (xa == 1) {
         targetData[bs1] = value;
     } else if (xa == 2) {
@@ -139,7 +144,7 @@ static inline uint8_t TargetRead(uint8_t bs1, uint8_t bs2) {
         return targetFlash[2 * targetAddress + bs1];
     }
     if (targetCommand == 0x03 && !bs1) {
-        return targetEeprom[targetAddress];
+        return targetEeprom[(uint16_t)targetAddress];
     }
     if (targetCommand == 0x08 && !bs1 && (uint8_t)targetAddress < 3) {
         return targetSignature[(uint8_t)targetAddress];
@@ -162,8 +167,8 @@ static inline void TargetWrite(uint8_t bs1, uint8_t bs2) {
     uint32_t width = timeUs - targetWriteStart;
 
     if (targetCommand == 0x80) {
-        // 0841G, page 85, Table 30 "Parallel Programming Characteristics".
-        if (!targetTimedPulses || (width >= 5000 && width <= 15000)) {
+        // 0841G, page 85, Table 30 "Parallel Programming Characteristics"; 0945I, page 107, Table 40 "Minimum WR Pulse Width for Chip Erase".
+        if (!targetTimedPulses || (targetTimedPulses == 1 ? width >= 5000 && width <= 15000 : width >= 22000)) {
             targetLockBits = 0xFF;
             memset(targetFlash, 0xFF, sizeof(targetFlash));
             memset(targetEeprom, 0xFF, sizeof(targetEeprom));
@@ -178,7 +183,7 @@ static inline void TargetWrite(uint8_t bs1, uint8_t bs2) {
         }
         memset(targetPage, 0xFF, sizeof(targetPage));
     } else if (targetCommand == 0x11) {
-        targetEeprom[targetAddress] &= targetHasEepromBuffer ? (uint8_t)targetEepromLatch : targetData[0];
+        targetEeprom[(uint16_t)targetAddress] &= targetHasEepromBuffer ? (uint8_t)targetEepromLatch : targetData[0];
         targetEepromLatch = -1;
     } else if (targetCommand == 0x40 && (targetLockBits & targetFuseLockMask) == targetFuseLockMask) {
         if (!targetTimedPulses || (width >= 1000 && width <= 1800)) {
@@ -202,7 +207,7 @@ static inline void TargetFrame(uint8_t instruction, uint8_t data) {
     uint8_t bs2 = instruction >> 1 & 1;
 
     if ((instruction & 0x8F) == 0x0C && instruction >> 5 != 3) {
-        TargetLoad(instruction >> 5 & 3, bs1, data);
+        TargetLoad(instruction >> 5 & 3, bs1, 0, data);
     } else if ((instruction & 0xEF) == 0x6D) {
         TargetLatch(bs1);
     } else if ((instruction & 0xED) == 0x64) {
@@ -264,8 +269,9 @@ static inline void AvrIspProgrammerHvIoHighVoltage(uint8_t on) {
     uint8_t entry = time == 0 ? 2 : targetClocks >= 6 && time >= 100 ? 1
                                                                      : 0;
 
-    targetIsProgramming = on && pins[VCC] && entry == targetEntry && (entry != 0 || (time >= 20 && time <= 60)) && !pins[BS1] && !pins[XA0] && !TargetXa1() && !pins[SDO];
-    targetCommand = targetBitCount = targetBitClocks = 0;
+    targetLastEntry = entry;
+    targetIsProgramming = on && pins[VCC] && (entry == targetEntry || targetAcceptsAnyEntry) && (entry != 0 || (time >= 20 && time <= 60)) && !pins[BS1] && !pins[XA0] && !TargetXa1() && !pins[SDO];
+    targetCommand = targetAddress = targetBitCount = targetBitClocks = 0;
     targetSii = targetSdi = 0;
     targetWriteStart = 0;
     targetOutput = 0xFF;
@@ -285,7 +291,7 @@ static inline void AvrIspProgrammerHvppIoXtal1(uint8_t level) {
     if (level && !pins[XTAL1]) {
         targetClocks += !targetIsSerial;
         if (targetIsProgramming && !targetIsSerial) {
-            TargetLoad(TargetXa1() << 1 | pins[XA0], pins[BS1], dataPins);
+            TargetLoad(TargetXa1() << 1 | pins[XA0], pins[BS1], !targetSharedPin && pins[BS2], dataPins);
         }
     }
     Record(XTAL1, level);

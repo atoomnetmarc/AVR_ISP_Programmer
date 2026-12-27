@@ -10,6 +10,7 @@
  * Sources:
  * - 2543L: Atmel ATtiny2313 datasheet, revision 2543L (08/10).
  * - 2545T: Atmel ATmega48/88/168 datasheet, revision 2545T (05/2011).
+ * - 2549Q: Atmel ATmega640/1280/1281/2560/2561 datasheet, revision 2549Q (02/2014).
  * - 8246B: Atmel ATtiny2313A/4313 datasheet, revision 8246B (09/11).
  *
  */
@@ -35,10 +36,11 @@ static inline void AvrIspProgrammerHvppSetXa1Bs2(uint8_t sharedPin, uint8_t xa1,
  * @param sharedPin 1: the device has XA1 and BS2 on one pin.
  * @param xa The levels of XA1 and XA0: 0 loads an address, 1 loads data and 2 loads a command.
  * @param bs1 0 loads the low byte of an address or of flash data, 1 loads the high byte.
+ * @param bs2 1 loads the extended high byte of an address (2549Q, page 332, 30.7.4 "Programming the Flash", step H), otherwise 0.
  * @param value The byte to load.
  */
-static inline void AvrIspProgrammerHvppLoad(uint8_t sharedPin, uint8_t xa, uint8_t bs1, uint8_t value) {
-    AvrIspProgrammerHvppSetXa1Bs2(sharedPin, xa >> 1, 0);
+static inline void AvrIspProgrammerHvppLoad(uint8_t sharedPin, uint8_t xa, uint8_t bs1, uint8_t bs2, uint8_t value) {
+    AvrIspProgrammerHvppSetXa1Bs2(sharedPin, xa >> 1, bs2);
     AvrIspProgrammerHvppIoXa0(xa & 0x01);
     AvrIspProgrammerHvppIoBs1(bs1);
     AvrIspProgrammerHvppIoDataWrite(value);
@@ -78,7 +80,7 @@ static inline void AvrIspProgrammerHvppLatch(uint8_t sharedPin, uint8_t bs1) {
  * @param bs2 The level of BS2.
  * @param width100us The width of the pulse in units of 100 us. 0: 1 us.
  */
-static inline void AvrIspProgrammerHvppWritePulse(uint8_t sharedPin, uint8_t bs1, uint8_t bs2, uint8_t width100us) {
+static inline void AvrIspProgrammerHvppWritePulse(uint8_t sharedPin, uint8_t bs1, uint8_t bs2, uint16_t width100us) {
     AvrIspProgrammerHvppSetXa1Bs2(sharedPin, 0, bs2);
     AvrIspProgrammerHvppIoBs1(bs1);
     AvrIspProgrammerDelayUs(1);
