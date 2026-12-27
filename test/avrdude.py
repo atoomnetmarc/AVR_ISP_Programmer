@@ -80,6 +80,7 @@ KNOWN_DIFFERENCES = {
     ("ATmega6450P", "efuse"),  # The same as the ATmega645P.
     ("ATmega649P", "efuse"),  # BODLEVEL has three bits (8284F, page 332, Table 29-15 "BODLEVEL fuse coding").
     ("ATmega6490P", "efuse"),  # The same as the ATmega649P.
+    ("ATmega324PB", "efuse"),  # Bits 7..4 are not a fuse (42546C, page 390, Table 31-5 "Extended Fuse Byte"), so the library makes them 1.
     ("ATtiny48", "lfuse"),  # Bits 3 and 2 are reserved (8008H, page 190, Table 20-5 "Fuse Low Byte").
     ("ATtiny88", "lfuse"),  # The same as the ATtiny48.
 }

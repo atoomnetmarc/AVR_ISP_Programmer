@@ -70,6 +70,7 @@
  * - 8495H: Atmel ATtiny441/841 datasheet, revision 8495H (05/2014).
  * - 42176F: Atmel ATmega48PB/88PB/168PB datasheet, revision 42176F (02/2016).
  * - 42397C: Atmel ATmega328PB datasheet, revision 42397C (10/2015).
+ * - 42546C: Atmel ATmega324PB datasheet, revision 42546C (10/2016).
  * - DS40001906B: Microchip ATmega328PB datasheet, revision B (01/2018).
  * - DS40002071A: Microchip ATmega164P/324P/644P datasheet, revision A (10/2018).
  *
@@ -148,7 +149,7 @@ typedef enum {
 #define AVR_ISP_PROGRAMMER_HV_CLOCKS_AT90USB1286     "E-I-WW--CCCCCCCC" // 7593L, page 41, Table 7-1; 7593J, page 40, Table 6-1; 7766J, page 28, Table 6-1 "Device Clocking Options Select".
 #define AVR_ISP_PROGRAMMER_HV_CLOCKS_AT90USB162      "E-I-----CCCCCCCC" // 7707F, page 29, Table 6-1 "Device Clocking Options Select".
 #define AVR_ISP_PROGRAMMER_HV_CLOCKS_ATMEGA8U2       "E-I---CCCCCCCCCC" // 7799D, page 29, Table 8-1 "Device Clocking Options Select".
-#define AVR_ISP_PROGRAMMER_HV_CLOCKS_ATMEGA48PB      "E-ISWW--CCCCCCCC" // 42176F, page 49, Table 14-1; 42397C, page 43, Table 12-1 "Device Clocking Options Select".
+#define AVR_ISP_PROGRAMMER_HV_CLOCKS_ATMEGA48PB      "E-ISWW--CCCCCCCC" // 42176F, page 49, Table 14-1; 42397C, page 43, Table 12-1; 42546C, page 42, Table 10-1 "Device Clocking Options Select".
 #define AVR_ISP_PROGRAMMER_HV_CLOCKS_ATTINY828       "EEISEEISEEISEEIS" // CKSEL1..0 (8371A, page 28, Table 6 "CKSEL Fuse Bits and Device Clocking Options").
 #define AVR_ISP_PROGRAMMER_HV_CLOCKS_ATTINY1634      "E-I-S---CCCCCCCC" // 8303H, page 30, Table 6-3 "Device Clocking Options".
 #define AVR_ISP_PROGRAMMER_HV_CLOCKS_ATTINY43U       "E-IS------------" // 8048C, page 24, Table 6-1 "Device Clocking Options Select".
@@ -373,6 +374,8 @@ static const AvrIspProgrammerHvDevice_t AvrIspProgrammerHvDevices[]
         {"ATmega168PB", {0x1E, 0x94, 0x15}, AVR_ISP_PROGRAMMER_HVPP, AVR_ISP_PROGRAMMER_HV_ENTER_FAST, 0, 0, {0x62, 0xDF, 0xF9}, {0xFF, 0xFF, 0x07}, 0x3F, 0x03, {15, 14, 13}, AVR_ISP_PROGRAMMER_HV_CLOCKS_ATMEGA48PB, 16, 64, 0, 512, 4},
         // 42397C: signature page 360, fuse bits pages 358 and 359, lock bits page 357, memory sizes page 361. 42397C is a preliminary datasheet without the fuse bit CFD, so the extended byte comes from DS40001906B, page 386, Table 32-5 "Extended Fuse Byte for ATmega328PB".
         {"ATmega328PB", {0x1E, 0x95, 0x16}, AVR_ISP_PROGRAMMER_HVPP, AVR_ISP_PROGRAMMER_HV_ENTER_FAST, 0, 0, {0x62, 0xD9, 0xF7}, {0xFF, 0xFF, 0x0F}, 0x3F, 0x03, {15, 14, 13}, AVR_ISP_PROGRAMMER_HV_CLOCKS_ATMEGA48PB, 32, 64, 0, 1024, 4},
+        // 42546C: signature page 392, fuse bits pages 390 and 391, lock bits page 389, memory sizes page 400. The title of Table 31-5 gives 0x0F for the extended fuse byte, which contradicts its rows: CFD is programmed.
+        {"ATmega324PB", {0x1E, 0x95, 0x17}, AVR_ISP_PROGRAMMER_HVPP, AVR_ISP_PROGRAMMER_HV_ENTER_FAST, 0, 0, {0x62, 0x99, 0xF7}, {0xFF, 0xFF, 0x0F}, 0x3F, 0x03, {AVR_ISP_PROGRAMMER_HV_NO_FUSE, AVR_ISP_PROGRAMMER_HV_NO_FUSE, 13}, AVR_ISP_PROGRAMMER_HV_CLOCKS_ATMEGA48PB, 32, 64, 0, 1024, 4},
         // 8371A: signature page 229, fuse bits pages 226 and 227, lock bits page 225, memory sizes page 232.
         {"ATtiny828", {0x1E, 0x93, 0x14}, AVR_ISP_PROGRAMMER_HVPP, AVR_ISP_PROGRAMMER_HV_ENTER_FAST, 0, 0, {0x6E, 0xDF, 0xFF}, {0xF3, 0xFF, 0xF7}, 0x3F, 0x03, {15, 14, 13}, AVR_ISP_PROGRAMMER_HV_CLOCKS_ATTINY828, 8, 32, 0, 256, 4},
         // Style P7.

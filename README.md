@@ -149,6 +149,7 @@ Target devices:
 | ATmega88PB                     |     | P6    | Expected     |
 | ATmega168PB                    |     | P6    | Expected     |
 | ATmega328PB                    |     | P6    | Expected     |
+| ATmega324PB                    |     | P6    | Expected     |
 | ATtiny828                      |     | P6    | Expected     |
 | [AT90S1200](docs/AT90S1200.md) |     | P7    | ☑️           |
 | AT90S2313                      |     | P7    | ☑️           |
@@ -344,7 +345,7 @@ Keep all other pins that select programming mode low, such as PA2:0 of the ATtin
 
 The [Yaafr example](examples/Yaafr) contains a complete implementation, for the [Yaafr](https://github.com/atoomnetmarc/yaafr) board. It detects the target and does not change it.
 
-[`HighVoltageDevices.h`](include/AvrIspProgrammer/HighVoltageDevices.h) lists the 116 supported devices by programming style. The table in [Supported devices](#supported-devices) shows which devices are tested on hardware.
+[`HighVoltageDevices.h`](include/AvrIspProgrammer/HighVoltageDevices.h) lists the 117 supported devices by programming style. The table in [Supported devices](#supported-devices) shows which devices are tested on hardware.
 
 # Limitations
 
