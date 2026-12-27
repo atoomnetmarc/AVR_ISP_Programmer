@@ -152,17 +152,29 @@ int main(int argc, char **argv) {
     assert(AvrIspProgrammerEnable(&AvrIspProgrammerAt90s1200) == 1);
     End();
 
+    // The ATmega48 does not hide its signature, so this is another device.
+    Begin("Enable-locked-ATmega48");
+    SetTargetSignature((const uint8_t[]){0x00, 0x01, 0x02});
+    assert(AvrIspProgrammerEnable(&AvrIspProgrammerAtmega48) == 0);
+    End();
+
     Begin("Enable-other-device");
     assert(AvrIspProgrammerEnable(&AvrIspProgrammerAt90s1200) == 0);
     End();
 
     Begin("Erase-ATmega48");
-    AvrIspProgrammerErase(&AvrIspProgrammerAtmega48);
+    assert(AvrIspProgrammerErase(&AvrIspProgrammerAtmega48) == 1);
     End();
 
     Begin("Erase-AT90S1200");
     ioInitialized = 1;
-    AvrIspProgrammerErase(&AvrIspProgrammerAt90s1200);
+    SetTargetSignature(AvrIspProgrammerAt90s1200.signature);
+    assert(AvrIspProgrammerErase(&AvrIspProgrammerAt90s1200) == 1);
+    End();
+
+    Begin("Erase-other-device");
+    ioInitialized = 1;
+    assert(AvrIspProgrammerErase(&AvrIspProgrammerAt90s1200) == 0);
     End();
 
     // The target answers every read with the previous answer plus 1.

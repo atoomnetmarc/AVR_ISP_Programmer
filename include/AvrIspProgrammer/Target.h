@@ -28,6 +28,8 @@
  *
  * It does not use the echo of the programming enable instruction, because the AT90S1200 datasheet does not describe one. The signature shows that the target accepts instructions (0943E, page 5, "Enable Memory Access").
  *
+ * To find out which device it is, compare the signature or the name. The pointer is never equal to the address of a device constant, such as &AvrIspProgrammerAtmega48.
+ *
  * @returns The device, or NULL when there is no target or its signature is unknown.
  */
 static inline const AvrIspProgrammerDevice_t *AvrIspProgrammerDetect(void) {
@@ -53,9 +55,9 @@ static inline const AvrIspProgrammerDevice_t *AvrIspProgrammerDetect(void) {
 /**
  * Enables serial programming and checks that the target is the expected device.
  *
- * It also accepts a target that hides its signature because both lock bits are programmed. That target answers 0x00 0x01 0x02 (0838H, page 37, "Signature Bytes"), and a chip erase unlocks it (0943E, page 5, "Device Code").
+ * When a lock hides the signature of the expected device, it also accepts a target that answers 0x00 0x01 0x02 (0838H, page 37, "Signature Bytes"). That can be another device. AvrIspProgrammerErase() unlocks the target (0943E, page 5, "Device Code") and checks the signature.
  *
- * @returns 1 when the target is the expected device or is locked, otherwise 0.
+ * @returns 1 when the target is the expected device or hides its signature, otherwise 0.
  */
 static inline uint8_t AvrIspProgrammerEnable(const AvrIspProgrammerDevice_t *device) {
     static const uint8_t lockedSignature[3] = {0x00, 0x01, 0x02};
@@ -67,7 +69,8 @@ static inline uint8_t AvrIspProgrammerEnable(const AvrIspProgrammerDevice_t *dev
         AvrIspProgrammerSendProgrammingEnable();
         AvrIspProgrammerReadSignature(signature);
 
-        if (memcmp(signature, device->signature, sizeof(signature)) == 0 || memcmp(signature, lockedSignature, sizeof(signature)) == 0) {
+        if (memcmp(signature, device->signature, sizeof(signature)) == 0 ||
+            (device->lockHidesSignature && memcmp(signature, lockedSignature, sizeof(signature)) == 0)) {
             return 1;
         }
     }
@@ -78,11 +81,13 @@ static inline uint8_t AvrIspProgrammerEnable(const AvrIspProgrammerDevice_t *dev
 
 /**
  * Erases the flash, the EEPROM and the lock bits. See AvrIspProgrammerChipErase() for the EEPROM and the EESAVE fuse.
+ *
+ * @returns 1 when the target is erased, otherwise 0. Also 0 when an erased target turns out to be another device. Do not write that target.
  */
-static inline void AvrIspProgrammerErase(const AvrIspProgrammerDevice_t *device) {
+static inline uint8_t AvrIspProgrammerErase(const AvrIspProgrammerDevice_t *device) {
     if (device->chipEraseDelayMs == 0) {
         AvrIspProgrammerChipErase();
-        return;
+        return 1;
     }
 
     AvrIspProgrammerSerialProgrammingInstruction(0xAC, 0x80, 0x00, 0x00); // Chip erase (0838H, page 46, Table 19).
@@ -92,6 +97,11 @@ static inline void AvrIspProgrammerErase(const AvrIspProgrammerDevice_t *device)
 
     // Pulse reset and enable serial programming again (0838H, page 45, "Serial Programming Algorithm", step 3).
     AvrIspProgrammerSendProgrammingEnable();
+
+    // The signature shows that the target accepts instructions, and that an unlocked target is the expected device.
+    uint8_t signature[3];
+    AvrIspProgrammerReadSignature(signature);
+    return memcmp(signature, device->signature, sizeof(signature)) == 0;
 }
 
 /**

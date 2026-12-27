@@ -108,8 +108,7 @@ uint8_t programTarget(const uint8_t *data, uint16_t size) {
     const AvrIspProgrammerDevice_t *device = AvrIspProgrammerDetect();
 
     if (device != NULL) {
-        AvrIspProgrammerErase(device);
-        ok = AvrIspProgrammerWriteFlash(device, 0, data, size);
+        ok = AvrIspProgrammerErase(device) && AvrIspProgrammerWriteFlash(device, 0, data, size);
     }
 
     // Release reset, so that the target starts.
@@ -118,14 +117,15 @@ uint8_t programTarget(const uint8_t *data, uint16_t size) {
 }
 ```
 
+To find out which device `AvrIspProgrammerDetect` returns, compare `device->signature` or `device->name`. The pointer is never equal to `&AvrIspProgrammerAtmega48`.
+
 When you know the target in advance, name it. The library then refuses other devices:
 
 ```c
 const AvrIspProgrammerDevice_t *device = &AvrIspProgrammerAtmega48;
 
 if (AvrIspProgrammerEnable(device)) {
-    AvrIspProgrammerErase(device);
-    ok = AvrIspProgrammerWriteFlash(device, 0, data, size);
+    ok = AvrIspProgrammerErase(device) && AvrIspProgrammerWriteFlash(device, 0, data, size);
 }
 ```
 
