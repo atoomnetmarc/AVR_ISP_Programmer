@@ -78,21 +78,21 @@ int main(int argc, char **argv) {
     End();
 
     Begin("LoadExtendedAddress");
-    AvrIspProgrammerLoadExtendedAddress(0x35);
+    AvrIspProgrammerLoadExtendedAddress(0x01);
     End();
 
     Begin("LoadProgramMemoryPage");
-    AvrIspProgrammerLoadProgramMemoryPage(0x2B46, 0x12);
-    AvrIspProgrammerLoadProgramMemoryPage(0x2B47, 0x34);
+    AvrIspProgrammerLoadProgramMemoryPage(0x0B46, 0x12);
+    AvrIspProgrammerLoadProgramMemoryPage(0x0B47, 0x34);
     End();
 
     Begin("WriteMemoryPage");
-    AvrIspProgrammerWriteMemoryPage(0x2B40);
+    AvrIspProgrammerWriteMemoryPage(0x0B40);
     End();
 
     Begin("ReadProgramMemory");
-    assert(AvrIspProgrammerReadProgramMemory(0x2B46) == 0xC1);
-    assert(AvrIspProgrammerReadProgramMemory(0x2B47) == 0xC2);
+    assert(AvrIspProgrammerReadProgramMemory(0x0B46) == 0xC1);
+    assert(AvrIspProgrammerReadProgramMemory(0x0B47) == 0xC2);
     End();
 
     FuseBits_t fuseBits;

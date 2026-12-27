@@ -163,12 +163,15 @@ uint8_t programFirstPage(const uint8_t expectedSignature[3], const uint8_t *data
 - Run `prettier --write` on new or modified markdown files after editing.
 - Run [`tools/bump-version.sh`](tools/bump-version.sh) on a code change commit.
 - Run [`test/run.sh`](test/run.sh) after a change in `include/`.
+- Run [`test/avrdude.py`](test/avrdude.py) after a change of the reference files.
 
 ## Regression test
 
 [`test/run.sh`](test/run.sh) runs the library on a PC with a simulated target and records the pins, one VCD file per scenario. It fails when a recording differs from the file in [`test/reference/`](test/reference/), or when a function returns the wrong value. The test needs GCC.
 
 The reference files show how the library behaves. They do not prove that the behavior is correct. After an intended change, run `test/run.sh --update` and check the differences.
+
+[`test/avrdude.py`](test/avrdude.py) compares the instructions in the reference files with the instruction patterns of the installed avrdude. It needs Python and avrdude. avrdude is a second opinion, not a source: when the two differ, check the datasheet. The script does not check timing, address values or data values. avrdude has no pattern for the poll of the RDY/~BSY flag, so the script skips the polls.
 
 To check a reference file, open it in PulseView or decode it with `sigrok-cli`:
 
