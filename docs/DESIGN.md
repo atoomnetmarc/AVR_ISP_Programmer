@@ -15,12 +15,13 @@ The goal of the library is to program every Atmel AVR that has an SPI-based ISP 
 
 Each kind of proof answers a different question:
 
-| Proof                                                     | Question                                     |
-| --------------------------------------------------------- | -------------------------------------------- |
-| Datasheet, cited in the code                              | Is it correct according to the manufacturer? |
-| [`test/avrdude.py`](../test/avrdude.py)                   | Does an independent implementation agree?    |
-| [`test/run.sh`](../test/run.sh)                           | Does the library still behave as it did?     |
-| ☑️ in [Supported devices](../README.md#supported-devices) | Does it work on a real device?               |
+| Proof                                                     | Question                                      |
+| --------------------------------------------------------- | --------------------------------------------- |
+| Datasheet, cited in the code                              | Is it correct according to the manufacturer?  |
+| [`test/avrdude.py`](../test/avrdude.py)                   | Does an independent implementation agree?     |
+| [`test/run.sh`](../test/run.sh)                           | Does the library still behave as it did?      |
+| [`test/size.sh`](../test/size.sh)                         | Does it still fit in a small microcontroller? |
+| ☑️ in [Supported devices](../README.md#supported-devices) | Does it work on a real device?                |
 
 A device can be in the library without a ☑️. Only a test on a real device gives the ☑️.
 

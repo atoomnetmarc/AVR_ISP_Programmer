@@ -160,6 +160,7 @@ build_flags =
 - Run `prettier --write` on new or modified markdown files after editing.
 - Run [`tools/bump-version.sh`](tools/bump-version.sh) on a code change commit.
 - Run [`test/run.sh`](test/run.sh) after a change in `include/`.
+- Run [`test/size.sh`](test/size.sh) after a change in `include/`.
 - Run [`test/avrdude.py`](test/avrdude.py) after a change of the reference files or the devices.
 
 ## Regression test
@@ -169,6 +170,8 @@ build_flags =
 The reference files show how the library behaves. They do not prove that the behavior is correct. After an intended change, run `test/run.sh --update` and check the differences.
 
 [`test/avrdude.py`](test/avrdude.py) compares the instructions in the reference files, and the signature, flash size and page size of each device, with the installed avrdude. It needs Python and avrdude. avrdude is a second opinion, not a source: when the two differ, check the datasheet. The script does not check timing, address values or data values. avrdude has no pattern for the poll of the RDY/~BSY flag, so the script skips the polls.
+
+[`test/size.sh`](test/size.sh) builds a small program with the compiler of the ATmega48 example, once with `-Og` and once with `-Os`. It fails when the program does not fit in the flash of an ATmega48. The test needs PlatformIO.
 
 To check a reference file, open it in PulseView or decode it with `sigrok-cli`:
 
