@@ -9,6 +9,8 @@ The goal of the library is to program every Atmel AVR that has an SPI-based ISP 
 - **The user pays only for the chosen devices.** A list of all devices does not fit in the flash of a small microcontroller. With one device, the compiler removes the code for the other devices.
 - **Device data does not fill the RAM.** On an AVR, a list of devices stays in flash.
 - **Polling goes before a fixed delay.** A poll shows that the target is ready. The library uses a fixed delay only when the datasheet describes no poll.
+- **ISP and high voltage programming have separate device lists.** They need different properties, and a project mostly uses one of them.
+- **High voltage programming has one set of commands for two protocols.** HVPP and HVSP have the same five actions: load a command, an address or data, give a write pulse, and read. Only these actions know the protocol.
 - **Functions for single instructions stay available.** The functions that take a device use them, and so can the user.
 
 ## Proof

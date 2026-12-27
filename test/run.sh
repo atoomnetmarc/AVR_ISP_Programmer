@@ -16,6 +16,8 @@ trap 'rm -r "$OUTPUT_DIR"' EXIT
 mkdir "$OUTPUT_DIR/vcd"
 gcc -Wall -Wextra -Werror -I"$TEST_DIR" -I"$TEST_DIR/../include" -o "$OUTPUT_DIR/test" "$TEST_DIR/test.c"
 "$OUTPUT_DIR/test" "$OUTPUT_DIR/vcd"
+gcc -Wall -Wextra -Werror -I"$TEST_DIR/high-voltage" -I"$TEST_DIR/../include" -o "$OUTPUT_DIR/high-voltage" "$TEST_DIR/high-voltage/test.c"
+"$OUTPUT_DIR/high-voltage" "$OUTPUT_DIR/vcd"
 
 # The library also compiles with a single device.
 for device in AT90S1200 ATMEGA48; do

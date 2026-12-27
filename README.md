@@ -9,7 +9,9 @@ The library can:
 - read and write fuse bits and lock bits;
 - read the signature and the calibration byte.
 
-It cannot read or write the EEPROM. A chip erase can erase the EEPROM too: see the EESAVE fuse in the datasheet of the target.
+It can also rescue a device that does not answer to ISP, with [high voltage programming](#high-voltage-programming).
+
+It reads and writes the EEPROM only with high voltage programming. A chip erase can erase the EEPROM too: see the EESAVE fuse in the datasheet of the target.
 
 # Quick start
 
@@ -52,10 +54,70 @@ Devices that program the target:
 
 Target devices:
 
-| Target                         | Working? |
-| ------------------------------ | -------- |
-| ATmega48                       | ☑️       |
-| [AT90S1200](docs/AT90S1200.md) |          |
+| Chip                           | ISP | Protocol | High voltage |
+| ------------------------------ | --- | -------- | ------------ |
+| ATmega8535                     |     | HVPP     | ☑️           |
+| ATmega163                      |     | HVPP     | ☑️           |
+| ATmega323                      |     | HVPP     | ☑️           |
+| ATmega164A                     |     | HVPP     | ☑️           |
+| ATmega164PA                    |     | HVPP     |              |
+| ATmega16                       |     | HVPP     |              |
+| ATmega16A                      |     | HVPP     | ☑️           |
+| ATmega32                       |     | HVPP     |              |
+| ATmega32A                      |     | HVPP     | ☑️           |
+| ATmega324A                     |     | HVPP     |              |
+| ATmega324P                     |     | HVPP     |              |
+| ATmega324PA                    |     | HVPP     | ☑️           |
+| ATmega644A                     |     | HVPP     |              |
+| ATmega644PA                    |     | HVPP     | ☑️           |
+| ATmega1284                     |     | HVPP     |              |
+| ATmega1284P                    |     | HVPP     | ☑️           |
+| AT90S4434                      |     | HVPP     |              |
+| AT90S8535                      |     | HVPP     | ☑️           |
+| AT90S4414                      |     | HVPP     | ☑️           |
+| AT90S8515                      |     | HVPP     | ☑️           |
+| ATmega8515                     |     | HVPP     | ☑️           |
+| ATmega161                      |     | HVPP     | ☑️           |
+| ATmega162                      |     | HVPP     | ☑️           |
+| AT90S2333                      |     | HVPP     | ☑️           |
+| AT90S4433                      |     | HVPP     | ☑️           |
+| ATmega8                        |     | HVPP     | ☑️           |
+| ATmega48                       | ☑️  | HVPP     | ☑️           |
+| ATmega48P                      |     | HVPP     | ☑️           |
+| ATmega48PA                     |     | HVPP     | ☑️           |
+| ATmega88                       |     | HVPP     |              |
+| ATmega88P                      |     | HVPP     |              |
+| ATmega88PA                     |     | HVPP     | ☑️           |
+| ATmega168                      |     | HVPP     | ☑️           |
+| ATmega168P                     |     | HVPP     |              |
+| ATmega328                      |     | HVPP     |              |
+| ATmega328P                     |     | HVPP     | ☑️           |
+| ATtiny48                       |     | HVPP     | ☑️           |
+| ATtiny88                       |     | HVPP     | ☑️           |
+| [AT90S1200](docs/AT90S1200.md) |     | HVPP     | ☑️           |
+| AT90S2313                      |     | HVPP     | ☑️           |
+| ATtiny2313                     |     | HVPP     | ☑️           |
+| ATtiny2313A                    |     | HVPP     | ☑️           |
+| ATtiny4313                     |     | HVPP     | ☑️           |
+| ATtiny26                       |     | HVPP     | ☑️           |
+| ATtiny261A                     |     | HVPP     | ☑️           |
+| ATtiny461                      |     | HVPP     | ☑️           |
+| ATtiny461A                     |     | HVPP     | ☑️           |
+| ATtiny861A                     |     | HVPP     | ☑️           |
+| ATtiny24                       |     | HVSP     |              |
+| ATtiny24A                      |     | HVSP     | ☑️           |
+| ATtiny44                       |     | HVSP     |              |
+| ATtiny84                       |     | HVSP     |              |
+| AT90S2323                      |     | HVSP     | ☑️           |
+| AT90S2343                      |     | HVSP     | ☑️           |
+| ATtiny22                       |     | HVSP     |              |
+| ATtiny12                       |     | HVSP     | ☑️           |
+| ATtiny15                       |     | HVSP     | ☑️           |
+| ATtiny13                       |     | HVSP     | ☑️           |
+| ATtiny13A                      |     | HVSP     | ☑️           |
+| ATtiny25                       |     | HVSP     | ☑️           |
+| ATtiny45                       |     | HVSP     | ☑️           |
+| ATtiny85                       |     | HVSP     | ☑️           |
 
 # Wiring
 
@@ -139,6 +201,61 @@ build_flags =
 
 [`Devices.h`](include/AvrIspProgrammer/Devices.h) contains the devices, and [`Target.h`](include/AvrIspProgrammer/Target.h) the functions of these examples. The other headers in [`include/AvrIspProgrammer/`](include/AvrIspProgrammer/) contain functions for single instructions, such as reading fuse bits.
 
+# High voltage programming
+
+Wrong fuse bits can disable ISP, and high voltage programming can then restore them. It needs a board that puts 12 V on RESET and switches the supply voltage of the target. The library supports HVPP (parallel) and HVSP (serial).
+
+`AvrIspProgrammerHvDetect` finds the protocol and the device. This example unlocks the target and writes the default fuse bits. A chip erase destroys the program in the target.
+
+```c
+#include <AvrIspProgrammer/HighVoltage.h>
+
+/**
+ * @returns 1 when the target has its default fuse bits, otherwise 0.
+ */
+uint8_t rescueTarget(void) {
+    uint8_t ok = 0;
+    uint8_t signature[3];
+    const AvrIspProgrammerHvDevice_t *device = AvrIspProgrammerHvDetect(signature);
+
+    if (device != NULL && (!AvrIspProgrammerHvIsLocked(device) || AvrIspProgrammerHvErase(device))) {
+        ok = AvrIspProgrammerHvWriteFuseBits(device, device->fuses);
+    }
+
+    // Switch the target off.
+    AvrIspProgrammerHvExit();
+    return ok;
+}
+```
+
+A chip erase is not always necessary. `AvrIspProgrammerHvRepairFuseBits` changes only the fuse bits that switch ISP off: RSTDISBL, DWEN and SPIEN. `AvrIspProgrammerHvIsIspOff` tells which of them is wrong, and `AvrIspProgrammerHvGetClock` gives the clock source. A target with an external clock source does not answer on ISP without that source.
+
+`AvrIspProgrammerHvReadFlash` and `AvrIspProgrammerHvReadEeprom` read a byte. `AvrIspProgrammerHvWriteFlashPage` writes a page of `2 * device->flashPageWords` bytes, and `AvrIspProgrammerHvWriteEeprom` writes a byte. Both read back what they write. They need an erased memory and an unlocked target.
+
+`AvrIspProgrammer.h` does not include these functions, so an ISP project does not need the extra pins. The file `AvrIspProgrammerImplementationSpecific.h` needs these functions, next to `AvrIspProgrammerDelayUs`:
+
+| Function                                                                                                    | Task                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `void AvrIspProgrammerHvIoInit(void)`                                                                       | Make all signals outputs with a low level, also SDO and RDY/~BSY                                                        |
+| `void AvrIspProgrammerHvIoVcc(uint8_t on)`                                                                  | Switch the supply voltage of the target                                                                                 |
+| `void AvrIspProgrammerHvIoHighVoltage(uint8_t on)`                                                          | 1: 12 V on RESET. 0: 0 V on RESET                                                                                       |
+| `void AvrIspProgrammerHvppIoXtal1(uint8_t level)`, and also `Oe`, `Wr`, `Bs1`, `Bs2`, `Pagel`, `Xa0`, `Xa1` | HVPP: set the level of the signal                                                                                       |
+| `void AvrIspProgrammerHvppIoDataWrite(uint8_t value)`                                                       | HVPP: make DATA0 - DATA7 outputs, and set their levels                                                                  |
+| `void AvrIspProgrammerHvppIoDataRelease(void)`                                                              | HVPP: make DATA0 - DATA7 inputs                                                                                         |
+| `uint8_t AvrIspProgrammerHvppIoDataRead(void)`                                                              | HVPP: read DATA0 - DATA7                                                                                                |
+| `void AvrIspProgrammerHvppIoRdyRelease(void)`                                                               | HVPP: make RDY/~BSY an input                                                                                            |
+| `uint8_t AvrIspProgrammerHvppIoRdy(void)`                                                                   | HVPP: return 0 when RDY/~BSY is low, otherwise another value                                                            |
+| `void AvrIspProgrammerHvspIoSci(uint8_t level)`, and also `Sii`, `Sdi`                                      | HVSP: set the level of the signal                                                                                       |
+| `void AvrIspProgrammerHvspIoSci16(uint8_t level)`                                                           | HVSP: set the level of the clock pin of the ATtiny15, PB3. It is on another package pin than SCI of other 8-pin devices |
+| `void AvrIspProgrammerHvspIoSdoRelease(void)`                                                               | HVSP: make SDO an input                                                                                                 |
+| `uint8_t AvrIspProgrammerHvspIoSdo(void)`                                                                   | HVSP: return 0 when SDO is low, otherwise another value                                                                 |
+
+Keep all other pins that select programming mode low, such as PA2:0 of the ATtiny24.
+
+The [Yaafr example](examples/Yaafr) contains a complete implementation, for the [Yaafr](https://github.com/atoomnetmarc/yaafr) board. It detects the target and does not change it.
+
+[`HighVoltageDevices.h`](include/AvrIspProgrammer/HighVoltageDevices.h) lists the 54 supported devices. The table in [Supported devices](#supported-devices) shows which devices are tested on hardware.
+
 # Limitations
 
 - **Target clock**: must be above 400 kHz, or 800 kHz for the [AT90S1200](docs/AT90S1200.md).
@@ -165,11 +282,11 @@ build_flags =
 
 ## Regression test
 
-[`test/run.sh`](test/run.sh) runs the library on a PC with a simulated target and records the pins, one VCD file per scenario. It fails when a recording differs from the file in [`test/reference/`](test/reference/), or when a function returns the wrong value. The test needs GCC.
+[`test/run.sh`](test/run.sh) runs the library on a PC with a simulated target and records the pins, one VCD file per scenario. For high voltage programming, it rescues each supported device, writes its flash and EEPROM, and records some of them. It fails when a recording differs from the file in [`test/reference/`](test/reference/), or when a function returns the wrong value. The test needs GCC.
 
 The reference files show how the library behaves. They do not prove that the behavior is correct. After an intended change, run `test/run.sh --update` and check the differences.
 
-[`test/avrdude.py`](test/avrdude.py) compares the instructions in the reference files, and the signature, flash size and page size of each device, with the installed avrdude. It needs Python and avrdude. avrdude is a second opinion, not a source: when the two differ, check the datasheet. The script does not check timing, address values or data values. avrdude has no pattern for the poll of the RDY/~BSY flag, so the script skips the polls.
+[`test/avrdude.py`](test/avrdude.py) compares the instructions in the reference files, the signature, flash size and page size of each ISP device, and the signature, default fuse bits and memory sizes of each device for high voltage programming, with the installed avrdude. It needs Python and avrdude. avrdude is a second opinion, not a source: when the two differ, check the datasheet. The script does not check timing, address values or data values. avrdude has no pattern for the poll of the RDY/~BSY flag, so the script skips the polls.
 
 [`test/size.sh`](test/size.sh) builds a small program with the compiler of the ATmega48 example, once with `-Og` and once with `-Os`. It fails when the program does not fit in the flash of an ATmega48. The test needs PlatformIO.
 
