@@ -31,9 +31,11 @@ static inline void AvrIspProgrammerDelay2CyclesTargetCPU(void) {
  *
  * The target samples MOSI on the rising edge of SCK and changes MISO on the falling edge (2545T, page 299, 28.8.2 "Serial programming algorithm"). MISO is valid at most 15 ns after the falling edge (2545T, page 309, Table 29-6 "SPI timing parameters", SCK to out, slave).
  *
+ * It is noinline because GCC with -Og otherwise copies it to every call, and the firmware becomes several times larger.
+ *
  * @returns The answer of the SPI slave.
  */
-static inline uint8_t AvrIspProgrammerSpiTransfer(uint8_t value) {
+static __attribute__((noinline, unused)) uint8_t AvrIspProgrammerSpiTransfer(uint8_t value) {
     for (int8_t bit = 7; bit >= 0; bit--) {
         // Send bit
         if (value & _BV(bit)) {
@@ -61,6 +63,8 @@ static inline uint8_t AvrIspProgrammerSpiTransfer(uint8_t value) {
 /**
  * Sends a 4 byte instruction and receives 1 byte (2545T, page 300, Table 28-17 "Serial programming instruction set").
  *
+ * It is noinline for the same reason as AvrIspProgrammerSpiTransfer().
+ *
  * @param byte1 The first instruction byte.
  * @param byte2 The second instruction byte.
  * @param byte3 The third instruction byte.
@@ -68,7 +72,7 @@ static inline uint8_t AvrIspProgrammerSpiTransfer(uint8_t value) {
  *
  * @returns Answer of the target at byte 4, if applicable.
  */
-static inline uint8_t AvrIspProgrammerSerialProgrammingInstruction(uint8_t byte1, uint8_t byte2, uint8_t byte3, uint8_t byte4) {
+static __attribute__((noinline, unused)) uint8_t AvrIspProgrammerSerialProgrammingInstruction(uint8_t byte1, uint8_t byte2, uint8_t byte3, uint8_t byte4) {
     AvrIspProgrammerSpiTransfer(byte1);
     AvrIspProgrammerSpiTransfer(byte2);
     AvrIspProgrammerSpiTransfer(byte3);
