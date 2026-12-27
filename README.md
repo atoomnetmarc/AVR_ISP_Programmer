@@ -1,94 +1,137 @@
-# Status
+# AVR ISP Programmer
 
-Works for me.
+A library that programs AVR devices by bit-banging ISP (in-system programming). It does not depend on the architecture it runs on, and it is small enough for a small microcontroller.
 
-# What are this?
+The library can:
 
-A library that tries to program AVR devices by bit-banging ISP (in-system programming). It does not depend on the architecture it runs on.
+- erase the chip;
+- read and write flash;
+- read and write fuse bits and lock bits;
+- read the signature and the calibration byte.
 
-This library is made for the limited resources of the ATmega48. It also runs on the ESP32-S2.
+It cannot read or write the EEPROM. A chip erase can erase the EEPROM too: see the EESAVE fuse in the datasheet of the target.
+
+# Supported devices
+
+The library works with the devices in these tables. Other devices are not tested.
 
 Devices that program the target:
-| Source | Working? |
-| -- | -- |
-| ESP32-S2 | ☑️
-| ATmega48 | ☑️
+
+| Source   | Working? |
+| -------- | -------- |
+| ESP32-S2 | ☑️       |
+| ATmega48 | ☑️       |
 
 Target devices:
-| Target | Working? |
-| -- | -- |
-| ATmega48 | ☑️
 
-You must implement `AvrIspProgrammerImplementationSpecific.h` for your architecture in your own project:
+| Target   | Working? |
+| -------- | -------- |
+| ATmega48 | ☑️       |
+
+# Wiring
+
+Connect GND and these four signals between the programmer and the target. The datasheet of the target gives the pins, under "Serial downloading" or "Serial programming pin mapping".
+
+| Signal | Direction   | Purpose                |
+| ------ | ----------- | ---------------------- |
+| SCK    | to target   | clock                  |
+| MOSI   | to target   | data to the target     |
+| MISO   | from target | data from the target   |
+| RESET  | to target   | low during programming |
+
+Use the same supply voltage on both sides, so that each side reads the signals of the other correctly.
+
+# Implementation
+
+The library does not know your pins. Write a file with the name `AvrIspProgrammerImplementationSpecific.h` in your own project, and put it in the include path. It contains these functions:
+
+| Function                                  | Task                                                |
+| ----------------------------------------- | --------------------------------------------------- |
+| `void AvrIspProgrammerIoInit(void)`       | Make SCK, MOSI and RESET outputs, and MISO an input |
+| `void AvrIspProgrammerIoResetHigh(void)`  | Set RESET high                                      |
+| `void AvrIspProgrammerIoResetLow(void)`   | Set RESET low                                       |
+| `void AvrIspProgrammerIoSckHigh(void)`    | Set SCK high                                        |
+| `void AvrIspProgrammerIoSckLow(void)`     | Set SCK low                                         |
+| `void AvrIspProgrammerIoMosiHigh(void)`   | Set MOSI high                                       |
+| `void AvrIspProgrammerIoMosiLow(void)`    | Set MOSI low                                        |
+| `uint8_t AvrIspProgrammerIoMiso(void)`    | Return 0 when MISO is low, otherwise another value  |
+| `void AvrIspProgrammerDelayUs(double us)` | Wait for at least `us` microseconds                 |
+
+The file must also define the macro `_BV(bit)` as `(1 << (bit))`, unless your platform already does. On an AVR, `avr/io.h` defines it. On an ESP32 with the Arduino framework, `Arduino.h` defines it.
+
+These PlatformIO projects contain a complete implementation. Build one with `pio run` in its directory. They do not change the target.
+
+- [ATmega48](examples/ATmega48): turns on an LED when the target enters serial programming mode.
+- [ESP32-S2 with the Arduino framework](examples/ESP32-S2): prints the signature of the target.
+
+# Usage
+
+This example erases the target, writes the first flash page and verifies it. The signature and the page size, in bytes, are in the datasheet of the target.
 
 ```c
-#include <stdint.h>
-
-#ifndef AvrIspProgrammerImplementationSpecific_h
-#define AvrIspProgrammerImplementationSpecific_h
+#include <AvrIspProgrammer.h>
 
 /**
- * Initializes all the ISP I/O pins.
-*/
-inline void AvrIspProgrammerIoInit(void) {
+ * @returns 1 when the page is written and verified, otherwise 0.
+ */
+uint8_t programFirstPage(const uint8_t expectedSignature[3], const uint8_t *data, uint16_t pageSize) {
+    if (!AvrIspProgrammerEnableSerialProgramming()) {
+        return 0;
+    }
 
+    // Continue only when the target is the expected device.
+    uint8_t ok = 1;
+    uint8_t signature[3];
+    AvrIspProgrammerReadSignature(signature);
+    for (uint8_t i = 0; i < 3; i++) {
+        if (signature[i] != expectedSignature[i]) {
+            ok = 0;
+        }
+    }
+
+    if (ok) {
+        AvrIspProgrammerChipErase();
+
+        for (uint16_t i = 0; i < pageSize; i++) {
+            AvrIspProgrammerLoadProgramMemoryPage(i, data[i]);
+        }
+        AvrIspProgrammerWriteMemoryPage(0);
+
+        for (uint16_t i = 0; i < pageSize; i++) {
+            if (AvrIspProgrammerReadProgramMemory(i) != data[i]) {
+                ok = 0;
+            }
+        }
+    }
+
+    // Release reset, so that the target starts.
+    AvrIspProgrammerDisableSerialProgramming();
+    return ok;
 }
-
-/**
- * Set reset high.
-*/
-inline void AvrIspProgrammerIoResetHigh(void) {
-
-}
-
-/**
- * Set reset low.
-*/
-inline void AvrIspProgrammerIoResetLow(void) {
-
-}
-
-/**
- * Set SCK high.
-*/
-inline void AvrIspProgrammerIoSckHigh(void) {
-
-}
-
-/**
- * Set SCK low.
-*/
-inline void AvrIspProgrammerIoSckLow(void) {
-
-}
-
-/**
- * Set MOSI high.
-*/
-inline void AvrIspProgrammerIoMosiHigh(void) {
-
-}
-
-/**
- * Set MOSI low.
-*/
-inline void AvrIspProgrammerIoMosiLow(void) {
-
-}
-
-/**
- * Read MISO
-*/
-inline uint8_t AvrIspProgrammerIoMiso(void) {
-
-}
-
-/**
- * Delay for the given number of microseconds.
-*/
-inline void AvrIspProgrammerDelayUs(double us) {
-}
-#endif
 ```
+
+# Limitations
+
+- **Target clock**: the target clock must be above 400 kHz. The library keeps SCK low and high for 5 us each, and the target needs more than 2 clock cycles (for example 2545T, page 298, 28.8 "Serial downloading").
+- **Flash size**: addresses are 16-bit byte addresses, so the library reaches the first 64 KB of flash. `AvrIspProgrammerLoadExtendedAddress` selects a block of 128 KB, of which only the first 64 KB is reachable (8272E, page 314, 27.8.2 "Serial Programming Algorithm").
+- **No timeout**: the library waits without end when the target stays busy or loses its connection while MISO is high.
+
+# Sources
+
+- 2545T: Atmel ATmega48/88/168 datasheet, revision 2545T (05/2011).
+- 8272E: Atmel ATmega164A/PA/324A/PA/644A/PA/1284/P datasheet, revision 8272E (04/2013).
+
+# Development
+
+## Rules
+
+- Base every hardware fact in documentation and code on a primary source: a datasheet, a reference manual, or a hardware test.
+- Cite the source next to the fact: document number with revision, page, and section title.
+- Use only Atmel-branded documents, not Microchip-branded revisions.
+- List each cited document under "Sources" at the top of the source file.
+- Mark a fact without a source as unverified. Do not design on undocumented behavior.
+- Run `clang-format -i` on new or modified source files after editing.
+- Run `prettier --write` on new or modified markdown files after editing.
+- Run [`tools/bump-version.sh`](tools/bump-version.sh) on a code change commit.
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
